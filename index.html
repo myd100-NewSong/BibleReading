@@ -282,17 +282,28 @@
         }
 
         async function loadSchedule() {
+            // 1. 먼저 2027년 전체 일정(312일치)을 기본으로 생성
+            scheduleData = buildFullFallbackSchedule();
+
+            // 2. schedule.json이 있으면 날짜별 fileId만 덮어쓰기 (병합)
             try {
-                const res = await fetch('./schedule.json');
-                if (!res.ok) throw new Error('schedule.json 없음');
-                const parsed = await res.json();
-                if (!Array.isArray(parsed) || parsed.length === 0) {
-                    throw new Error('schedule.json 형식 오류');
+                const res = await fetch('./schedule.json', { cache: 'no-store' });
+                if (res.ok) {
+                    const parsed = await res.json();
+                    if (Array.isArray(parsed)) {
+                        const fileIdMap = new Map(
+                            parsed
+                                .filter(item => item && item.date && item.fileId)
+                                .map(item => [item.date, item.fileId])
+                        );
+                        scheduleData = scheduleData.map(item => ({
+                            ...item,
+                            fileId: fileIdMap.get(item.date) || item.fileId
+                        }));
+                    }
                 }
-                scheduleData = parsed;
             } catch (e) {
-                console.warn('내장 2027년 전체 일정을 사용합니다:', e.message);
-                scheduleData = buildFullFallbackSchedule();
+                console.warn('schedule.json을 불러오지 못해 기본 일정을 사용합니다:', e.message);
             }
 
             const urlParams = new URLSearchParams(window.location.search);
