@@ -24,9 +24,15 @@
             -ms-overflow-style: none;
             scrollbar-width: none;
         }
+        input[type="range"].audio-slider {
+            accent-color: #4f46e5;
+        }
     </style>
 </head>
 <body class="bg-white text-slate-900 min-h-screen flex flex-col max-w-md mx-auto shadow-xl relative">
+
+    <!-- 공용 오디오 엘리먼트 (Cloudflare R2 직접 스트리밍) -->
+    <audio id="bible-audio" preload="metadata"></audio>
 
     <!-- 상단 헤더 -->
     <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-100 px-4 py-3 flex items-center justify-between">
@@ -43,7 +49,7 @@
     </header>
 
     <!-- 메인 컨텐츠 영역 -->
-    <main class="flex-1 overflow-y-auto pb-24 px-3.5 pt-3.5" id="main-content">
+    <main class="flex-1 overflow-y-auto pb-32 px-3.5 pt-3.5" id="main-content">
         
         <!-- 1. 오늘/메인 탭 화면 -->
         <div id="view-today" class="space-y-3.5">
@@ -81,32 +87,24 @@
                     <p id="card-reading-title" class="text-xl font-bold text-slate-900 leading-relaxed">베드로전서 1-5장, 마가복음 1-7장</p>
                 </div>
 
-                <!-- 액션 영역 (바로 듣기 & 오늘 말씀 읽기 & 작은 다운로드 & 완료 체크) -->
+                <!-- 액션 영역 -->
                 <div id="card-actions" class="space-y-2.5">
-                    <!-- 큰 바로 듣기 버튼 (fileId 있을 때) -->
-                    <div id="card-play-area" class="hidden space-y-1">
-                        <button onclick="playAudio()" class="w-full py-4 px-4 bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white text-base font-bold rounded-2xl shadow-md shadow-indigo-200 flex items-center justify-center gap-2.5 transition">
-                            <svg class="w-6 h-6 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                                <polygon points="6 4 20 12 6 20 6 4"></polygon>
-                            </svg>
-                            <span>말씀 바로 듣기</span>
-                        </button>
-                        <p class="text-[11px] text-center text-slate-500">큰 화면이 열리면 ▶ 버튼을 눌러 들어주세요.</p>
-                    </div>
+                    <!-- 큰 바로 듣기 버튼 (성경 본문 + 하단 플레이어 동시 열기 & 바로 재생) -->
+                    <button onclick="openBibleReader(true)" class="w-full py-4 px-4 bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white text-base font-bold rounded-2xl shadow-md shadow-indigo-200 flex items-center justify-center gap-2.5 transition">
+                        <svg class="w-6 h-6 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                            <polygon points="6 4 20 12 6 20 6 4"></polygon>
+                        </svg>
+                        <span>말씀 바로 듣기 (본문 함께 보기)</span>
+                    </button>
 
-                    <!-- 음원 준비 중 안내 (fileId 없을 때) -->
-                    <div id="card-player-empty" class="hidden bg-slate-50 border border-dashed border-slate-200 rounded-2xl p-3.5 text-center text-xs text-slate-500">
-                        이 날짜의 음원은 아직 준비 중입니다.
-                    </div>
-
-                    <!-- 오늘 말씀 읽기 (성경 본문 큰 글씨) 버튼 -->
-                    <button onclick="openBibleReader()" class="w-full py-3.5 px-4 bg-indigo-50 hover:bg-indigo-100 active:scale-[0.98] text-indigo-800 text-sm font-bold rounded-2xl border border-indigo-200 flex items-center justify-center gap-2 transition">
+                    <!-- 오늘 말씀 읽기 (소리 없이 본문만 먼저 열기) -->
+                    <button onclick="openBibleReader(false)" class="w-full py-3.5 px-4 bg-indigo-50 hover:bg-indigo-100 active:scale-[0.98] text-indigo-800 text-sm font-bold rounded-2xl border border-indigo-200 flex items-center justify-center gap-2 transition">
                         <i data-lucide="book-open-text" class="w-5 h-5 shrink-0"></i>
                         <span>오늘 말씀 읽기 (큰 글씨)</span>
                     </button>
 
                     <!-- 음원 내려받기 (작은 보조 바) -->
-                    <div id="card-download-row" class="flex items-center justify-between px-1 pt-0.5">
+                    <div class="flex items-center justify-between px-1 pt-0.5">
                         <span class="text-[11px] text-slate-500">파일로 저장하고 싶으신가요?</span>
                         <button id="btn-download" onclick="downloadAudio()" class="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 text-[11px] font-semibold rounded-lg border border-slate-200 inline-flex items-center gap-1 transition whitespace-nowrap shrink-0">
                             <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -210,6 +208,25 @@
 
     </main>
 
+    <!-- 미니 플레이어 (리더 닫은 뒤에도 재생 중이면 하단에 표시) -->
+    <div id="mini-player" class="hidden fixed bottom-[62px] w-full max-w-md z-30 px-3 pb-2">
+        <div class="bg-slate-900 text-white rounded-2xl px-3.5 py-2.5 shadow-lg flex items-center justify-between gap-2">
+            <button onclick="openPlayingDateReader()" class="min-w-0 text-left flex-1">
+                <p id="mini-player-date" class="text-[10px] font-bold text-indigo-300">재생 중</p>
+                <p id="mini-player-title" class="text-xs font-semibold truncate">말씀</p>
+            </button>
+            <div class="flex items-center gap-1.5 shrink-0">
+                <button onclick="seekRelative(-15)" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-[10px] font-bold" aria-label="15초 뒤로">-15</button>
+                <button onclick="togglePlayPause()" id="mini-play-btn" class="w-9 h-9 rounded-full bg-indigo-500 hover:bg-indigo-400 flex items-center justify-center" aria-label="재생 또는 일시정지">
+                    <svg id="mini-play-icon" class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+                </button>
+                <button onclick="stopAndHideMiniPlayer()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center" aria-label="닫기">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- 하단 고정 네비게이션 탭 -->
     <nav class="fixed bottom-0 w-full max-w-md bg-white/95 backdrop-blur-md border-t border-slate-200 px-6 py-2.5 flex justify-between items-center z-40">
         <button onclick="switchTab('today')" id="tab-today" class="flex flex-col items-center gap-1 text-indigo-600 transition w-16">
@@ -231,7 +248,7 @@
         </button>
     </nav>
 
-    <!-- 성경 본문 읽기 전체화면 리더 모달 -->
+    <!-- 성경 본문 읽기 + 하단 고정 오디오 플레이어 전체화면 모달 -->
     <div id="bible-reader-modal" class="hidden fixed inset-0 z-50 bg-white flex flex-col max-w-md mx-auto shadow-2xl">
         <!-- 리더 상단 헤더 -->
         <div class="shrink-0 border-b border-slate-200 bg-white/95 backdrop-blur-md px-3.5 py-2.5 flex items-center justify-between gap-2">
@@ -257,6 +274,49 @@
         <div id="reader-body" class="flex-1 overflow-y-auto px-4 py-5 space-y-8 bg-[#FFFDF9]">
             <!-- JS 렌더링 -->
         </div>
+
+        <!-- 하단 고정 오디오 플레이어 -->
+        <div id="reader-audio-panel" class="shrink-0 border-t border-slate-200 bg-white px-4 pt-2.5 pb-4 shadow-[0_-4px_20px_rgba(15,23,42,0.06)] space-y-2">
+            <!-- 준비 중 메시지 (음원 파일 없을 때 표시) -->
+            <p id="reader-audio-error" class="hidden text-center text-xs font-semibold text-amber-700 bg-amber-50 border border-amber-200 rounded-xl py-2 px-3">
+                이 날짜의 음원은 아직 준비 중입니다. (본문은 읽으실 수 있어요!)
+            </p>
+
+            <!-- 진행 바 -->
+            <div id="reader-audio-controls" class="space-y-2">
+                <div class="flex items-center gap-2.5">
+                    <span id="audio-cur-time" class="text-[11px] font-semibold text-slate-500 w-10 text-right tabular-nums">0:00</span>
+                    <input id="audio-seek-bar" type="range" min="0" max="100" value="0" step="1" class="audio-slider flex-1 h-2 bg-slate-200 rounded-lg cursor-pointer" aria-label="재생 위치">
+                    <span id="audio-dur-time" class="text-[11px] font-semibold text-slate-500 w-10 tabular-nums">0:00</span>
+                </div>
+
+                <!-- 컨트롤 버튼 -->
+                <div class="flex items-center justify-between px-1">
+                    <!-- 배속 버튼 -->
+                    <button id="audio-speed-btn" onclick="cyclePlaybackSpeed()" class="w-12 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 transition">1.0x</button>
+
+                    <!-- 15초 뒤로 -->
+                    <button onclick="seekRelative(-15)" class="w-11 h-11 rounded-full bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 flex flex-col items-center justify-center transition" aria-label="15초 뒤로">
+                        <span class="text-[11px] font-bold leading-none">↺15</span>
+                    </button>
+
+                    <!-- 큰 재생/일시정지 버튼 -->
+                    <button id="reader-play-btn" onclick="togglePlayPause()" class="w-14 h-14 rounded-full bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white shadow-md shadow-indigo-200 flex items-center justify-center transition" aria-label="재생 또는 일시정지">
+                        <svg id="reader-play-icon" class="w-7 h-7" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+                    </button>
+
+                    <!-- 15초 앞으로 -->
+                    <button onclick="seekRelative(15)" class="w-11 h-11 rounded-full bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 flex flex-col items-center justify-center transition" aria-label="15초 앞으로">
+                        <span class="text-[11px] font-bold leading-none">15↻</span>
+                    </button>
+
+                    <!-- 빠른 완료 체크 -->
+                    <button id="reader-complete-btn" onclick="toggleCurrentComplete()" class="w-12 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 flex items-center justify-center transition" aria-label="완료 체크">
+                        완료
+                    </button>
+                </div>
+            </div>
+        </div>
     </div>
 
     <!-- 커스텀 모달 / 메시지 박스 (alert 대신 사용) -->
@@ -280,8 +340,11 @@
 
     <script>
         // 기본 설정 및 상태
+        const R2_BASE_URL = 'https://pub-aa182c84b5404e558b3bd612baf31b25.r2.dev';
         const STORAGE_KEY = 'mcheyne_completed_dates_v1';
         const READER_FONT_KEY = 'bible_reader_font_size_v1';
+        const SPEEDS = [1.0, 1.2, 1.5, 0.8];
+
         let scheduleData = [];
         let completedSet = new Set();
         let bibleData = null;
@@ -291,6 +354,16 @@
         let currentDateStr = realTodayStr;
         let calYear = 2027;
         let calMonth = 0; // 0 = 1월
+
+        // 오디오 상태
+        let audioEl = null;
+        let audioLoadedDate = null;
+        let audioHasError = false;
+        let isSeeking = false;
+        let speedIndex = 0;
+
+        const PLAY_SVG = '<polygon points="6 4 20 12 6 20 6 4"></polygon>';
+        const PAUSE_SVG = '<rect x="6" y="4" width="4" height="16" rx="1"></rect><rect x="14" y="4" width="4" height="16" rx="1"></rect>';
 
         const BOOK_ALIASES = {
             '아가': ['아가서', '아'],
@@ -359,8 +432,23 @@
             return `${d.getMonth() + 1}월 ${d.getDate()}일 (${getDayOfWeekKor(dateStr)})`;
         }
 
-        function hasValidFileId(item) {
-            return Boolean(item && item.fileId && !item.fileId.includes('여기에_'));
+        // 1·2·3회독 모두 day1.mp3 ~ day104.mp3 재사용
+        function getAudioUrl(item) {
+            if (!item) return '';
+            const cycleDay = ((item.day - 1) % 104) + 1;
+            return `${R2_BASE_URL}/day${cycleDay}.mp3`;
+        }
+
+        function formatTime(sec) {
+            if (!isFinite(sec) || sec < 0) return '0:00';
+            const total = Math.floor(sec);
+            const h = Math.floor(total / 3600);
+            const m = Math.floor((total % 3600) / 60);
+            const s = total % 60;
+            if (h > 0) {
+                return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+            }
+            return `${m}:${String(s).padStart(2, '0')}`;
         }
 
         function loadProgress() {
@@ -389,30 +477,152 @@
             }
         }
 
-        async function loadSchedule() {
-            // 1. 먼저 2027년 전체 일정(312일치)을 기본으로 생성
-            scheduleData = buildFullFallbackSchedule();
+        function initAudio() {
+            audioEl = document.getElementById('bible-audio');
+            const seekBar = document.getElementById('audio-seek-bar');
 
-            // 2. schedule.json이 있으면 날짜별 fileId만 덮어쓰기 (병합)
-            try {
-                const res = await fetch('./schedule.json', { cache: 'no-store' });
-                if (res.ok) {
-                    const parsed = await res.json();
-                    if (Array.isArray(parsed)) {
-                        const fileIdMap = new Map(
-                            parsed
-                                .filter(item => item && item.date && item.fileId)
-                                .map(item => [item.date, item.fileId])
-                        );
-                        scheduleData = scheduleData.map(item => ({
-                            ...item,
-                            fileId: fileIdMap.get(item.date) || item.fileId
-                        }));
-                    }
-                }
-            } catch (e) {
-                console.warn('schedule.json을 불러오지 못해 기본 일정을 사용합니다:', e.message);
+            audioEl.addEventListener('loadedmetadata', () => {
+                audioHasError = false;
+                updateAudioErrorUI();
+                const dur = audioEl.duration || 0;
+                seekBar.max = Math.max(1, Math.floor(dur));
+                document.getElementById('audio-dur-time').textContent = formatTime(dur);
+            });
+
+            audioEl.addEventListener('timeupdate', () => {
+                if (isSeeking) return;
+                document.getElementById('audio-cur-time').textContent = formatTime(audioEl.currentTime);
+                seekBar.value = Math.floor(audioEl.currentTime || 0);
+            });
+
+            audioEl.addEventListener('play', () => {
+                updatePlayIcons(true);
+                updateMiniPlayer();
+            });
+
+            audioEl.addEventListener('pause', () => {
+                updatePlayIcons(false);
+            });
+
+            audioEl.addEventListener('ended', () => {
+                updatePlayIcons(false);
+                showToast('오늘 말씀을 모두 들으셨습니다! 완료 체크해 보세요.');
+            });
+
+            audioEl.addEventListener('error', () => {
+                if (!audioEl.getAttribute('src')) return;
+                audioHasError = true;
+                updatePlayIcons(false);
+                updateAudioErrorUI();
+                updateMiniPlayer();
+            });
+
+            seekBar.addEventListener('input', () => {
+                isSeeking = true;
+                document.getElementById('audio-cur-time').textContent = formatTime(Number(seekBar.value));
+            });
+
+            seekBar.addEventListener('change', () => {
+                audioEl.currentTime = Number(seekBar.value);
+                isSeeking = false;
+            });
+        }
+
+        function updatePlayIcons(isPlaying) {
+            const svg = isPlaying ? PAUSE_SVG : PLAY_SVG;
+            document.getElementById('reader-play-icon').innerHTML = svg;
+            document.getElementById('mini-play-icon').innerHTML = svg;
+        }
+
+        function updateAudioErrorUI() {
+            const errEl = document.getElementById('reader-audio-error');
+            const ctrlEl = document.getElementById('reader-audio-controls');
+            if (audioHasError) {
+                errEl.classList.remove('hidden');
+                ctrlEl.classList.add('hidden');
+            } else {
+                errEl.classList.add('hidden');
+                ctrlEl.classList.remove('hidden');
             }
+        }
+
+        function ensureAudioForDate(item) {
+            if (!item) return;
+            const url = getAudioUrl(item);
+            if (audioLoadedDate === item.date && audioEl.getAttribute('src') === url) {
+                return;
+            }
+            audioLoadedDate = item.date;
+            audioHasError = false;
+            audioEl.src = url;
+            audioEl.playbackRate = SPEEDS[speedIndex];
+            document.getElementById('audio-cur-time').textContent = '0:00';
+            document.getElementById('audio-dur-time').textContent = '0:00';
+            document.getElementById('audio-seek-bar').value = 0;
+            updateAudioErrorUI();
+            audioEl.load();
+        }
+
+        function togglePlayPause() {
+            if (audioHasError || !audioEl.getAttribute('src')) {
+                showToast('이 날짜의 음원은 아직 준비 중입니다.');
+                return;
+            }
+            if (audioEl.paused) {
+                audioEl.play().catch(() => {
+                    showToast('재생 버튼을 한 번 더 눌러주세요.');
+                });
+            } else {
+                audioEl.pause();
+            }
+        }
+
+        function seekRelative(seconds) {
+            if (audioHasError || !audioEl.getAttribute('src')) return;
+            const next = Math.max(0, Math.min(audioEl.duration || Infinity, (audioEl.currentTime || 0) + seconds));
+            audioEl.currentTime = next;
+        }
+
+        function cyclePlaybackSpeed() {
+            speedIndex = (speedIndex + 1) % SPEEDS.length;
+            const rate = SPEEDS[speedIndex];
+            audioEl.playbackRate = rate;
+            document.getElementById('audio-speed-btn').textContent = `${rate.toFixed(1)}x`;
+            showToast(`재생 속도: ${rate.toFixed(1)}배속`);
+        }
+
+        function updateMiniPlayer() {
+            const mini = document.getElementById('mini-player');
+            const readerOpen = !document.getElementById('bible-reader-modal').classList.contains('hidden');
+            if (readerOpen || !audioLoadedDate || audioHasError || audioEl.paused) {
+                mini.classList.add('hidden');
+                return;
+            }
+            const item = scheduleData.find(d => d.date === audioLoadedDate);
+            if (!item) {
+                mini.classList.add('hidden');
+                return;
+            }
+            document.getElementById('mini-player-date').textContent = `${getKoreanDateLabel(item.date)} · 재생 중`;
+            document.getElementById('mini-player-title').textContent = item.title;
+            mini.classList.remove('hidden');
+        }
+
+        function openPlayingDateReader() {
+            if (!audioLoadedDate) return;
+            currentDateStr = audioLoadedDate;
+            syncCalendarToDate(currentDateStr);
+            renderAll();
+            openBibleReader(false);
+        }
+
+        function stopAndHideMiniPlayer() {
+            audioEl.pause();
+            document.getElementById('mini-player').classList.add('hidden');
+        }
+
+        function loadSchedule() {
+            scheduleData = buildFullFallbackSchedule();
 
             const urlParams = new URLSearchParams(window.location.search);
             const paramDate = urlParams.get('date');
@@ -547,8 +757,7 @@
                         date: formatDate(cursor),
                         day: dayNum,
                         round,
-                        title: baseReadings[idx],
-                        fileId: "여기에_구글드라이브_파일ID_입력"
+                        title: baseReadings[idx]
                     });
                     dayNum++;
                 }
@@ -566,6 +775,7 @@
             renderDayCard();
             renderMissedTab();
             renderCalendar();
+            updateReaderCompleteBtn();
             lucide.createIcons();
         }
 
@@ -645,10 +855,6 @@
             const noticeTitle = document.getElementById('notice-title');
             const noticeDesc = document.getElementById('notice-desc');
 
-            const playArea = document.getElementById('card-play-area');
-            const playerEmpty = document.getElementById('card-player-empty');
-            const downloadRow = document.getElementById('card-download-row');
-
             if (!item) {
                 readingArea.classList.add('hidden');
                 actionsArea.classList.add('hidden');
@@ -681,16 +887,6 @@
             dayCount.textContent = `${item.day}일차`;
             document.getElementById('card-reading-title').textContent = item.title;
 
-            if (hasValidFileId(item)) {
-                playArea.classList.remove('hidden');
-                downloadRow.classList.remove('hidden');
-                playerEmpty.classList.add('hidden');
-            } else {
-                playArea.classList.add('hidden');
-                downloadRow.classList.add('hidden');
-                playerEmpty.classList.remove('hidden');
-            }
-
             const isDone = completedSet.has(currentDateStr);
             const toggleBtn = document.getElementById('btn-toggle-complete');
             const toggleText = document.getElementById('btn-complete-text');
@@ -700,6 +896,18 @@
             } else {
                 toggleBtn.className = 'w-full py-3.5 px-4 rounded-2xl font-semibold border-2 border-slate-200 bg-white text-slate-700 hover:bg-slate-50 flex items-center justify-center gap-2 transition active:scale-[0.98]';
                 toggleText.textContent = '오늘 진도 완료 체크하기';
+            }
+        }
+
+        function updateReaderCompleteBtn() {
+            const btn = document.getElementById('reader-complete-btn');
+            if (!btn) return;
+            if (completedSet.has(currentDateStr)) {
+                btn.className = 'w-12 h-9 rounded-xl bg-emerald-500 text-white text-xs font-bold flex items-center justify-center transition';
+                btn.textContent = '완료됨';
+            } else {
+                btn.className = 'w-12 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 flex items-center justify-center transition';
+                btn.textContent = '완료';
             }
         }
 
@@ -730,47 +938,15 @@
             renderAll();
         }
 
-        function playAudio() {
-            const item = scheduleData.find(d => d.date === currentDateStr);
-            if (!hasValidFileId(item)) {
-                showModal('음원 준비 중', '아직 이 날짜의 음원이 연결되지 않았습니다.');
-                return;
-            }
-            const previewUrl = `https://drive.google.com/file/d/${item.fileId}/preview`;
-            window.open(previewUrl, '_blank', 'noopener,noreferrer');
-        }
-
         function downloadAudio() {
             const item = scheduleData.find(d => d.date === currentDateStr);
-            if (!hasValidFileId(item)) {
-                showModal('음원 링크 준비 중', '아직 이 날짜의 구글 드라이브 파일 ID가 연결되지 않았습니다.\nschedule.json 파일에 실제 파일 ID를 입력해 주세요.');
-                return;
-            }
-
-            const downloadUrl = `https://drive.google.com/uc?export=download&id=${item.fileId}`;
-            window.open(downloadUrl, '_blank');
-
-            if (!completedSet.has(currentDateStr)) {
-                setTimeout(() => {
-                    showModal(
-                        '음원 내려받기 시작',
-                        `${item.day}일차(${item.title}) 음원을 내려받습니다.\n다 들으신 뒤 완료 체크하시거나, 지금 바로 체크해 둘까요?`,
-                        [
-                            { text: '나중에 할게요', class: 'bg-slate-100 text-slate-700', onClick: closeModal },
-                            { text: '완료 체크하기', class: 'bg-emerald-600 text-white', onClick: () => {
-                                completedSet.add(currentDateStr);
-                                saveProgress();
-                                renderAll();
-                                closeModal();
-                                showToast('완료 체크되었습니다!');
-                            }}
-                        ]
-                    );
-                }, 600);
-            }
+            if (!item) return;
+            const url = getAudioUrl(item);
+            window.open(url, '_blank', 'noopener,noreferrer');
+            showToast('음원 파일을 불러옵니다.');
         }
 
-        // ===== 성경 본문 리더 기능 =====
+        // ===== 성경 본문 리더 + 하단 고정 오디오 플레이어 =====
         function findBookKey(bookName) {
             if (!bibleData) return null;
             if (bibleData[bookName]) return bookName;
@@ -812,9 +988,17 @@
             showToast(`글씨 크기: ${readerFontSize}px`);
         }
 
-        async function openBibleReader() {
+        async function openBibleReader(autoPlay = false) {
             const item = scheduleData.find(d => d.date === currentDateStr);
             if (!item) return;
+
+            // iOS Safari 재생 차단을 막기 위해 사용자 클릭 직후(await 전)에 오디오 로드 & 재생 호출
+            ensureAudioForDate(item);
+            if (autoPlay && !audioHasError) {
+                audioEl.play().catch(() => {
+                    showToast('아래 ▶ 버튼을 눌러 재생해 주세요.');
+                });
+            }
 
             const modal = document.getElementById('bible-reader-modal');
             const body = document.getElementById('reader-body');
@@ -822,9 +1006,11 @@
 
             document.getElementById('reader-date-label').textContent = `${getKoreanDateLabel(item.date)} · ${item.day}일차`;
             document.getElementById('reader-title-label').textContent = item.title;
+            updateReaderCompleteBtn();
 
             modal.classList.remove('hidden');
             document.body.classList.add('overflow-hidden');
+            document.getElementById('mini-player').classList.add('hidden');
             lucide.createIcons();
 
             if (!bibleData) {
@@ -844,7 +1030,8 @@
                         <div class="bg-amber-50 border border-amber-200 rounded-2xl p-5 text-center space-y-2">
                             <p class="font-bold text-amber-900 text-sm">성경 본문 파일(bible.json)을 불러오지 못했습니다</p>
                             <p class="text-xs text-amber-800 leading-relaxed">
-                                index.html과 같은 위치에 <strong>bible.json</strong> 파일이 있는지 확인해 주세요.
+                                index.html과 같은 위치에 <strong>bible.json</strong> 파일이 있는지 확인해 주세요.<br>
+                                (음원은 아래 플레이어로 바로 들으실 수 있습니다!)
                             </p>
                         </div>
                     `;
@@ -928,6 +1115,7 @@
         function closeBibleReader() {
             document.getElementById('bible-reader-modal').classList.add('hidden');
             document.body.classList.remove('overflow-hidden');
+            updateMiniPlayer();
         }
 
         // ===== 달력 / 밀린 날 / 기타 =====
@@ -1085,6 +1273,7 @@
         }
 
         window.onload = function() {
+            initAudio();
             loadProgress();
             loadSchedule();
         };
