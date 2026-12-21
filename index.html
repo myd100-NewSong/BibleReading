@@ -24,7 +24,7 @@
         }
     </style>
 </head>
-<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col max-w-md mx-auto shadow-xl bg-white relative">
+<body class="bg-white text-slate-900 min-h-screen flex flex-col max-w-md mx-auto shadow-xl relative">
 
     <!-- 상단 헤더 -->
     <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-100 px-4 py-3 flex items-center justify-between">
@@ -99,14 +99,14 @@
                     </button>
                 </div>
 
-                <!-- 일요일/휴일 안내 (숨김 기본) -->
+                <!-- 일요일/휴일/마무리일 안내 (숨김 기본) -->
                 <div id="card-sunday-notice" class="hidden text-center py-4 space-y-3">
                     <div class="w-12 h-12 rounded-full bg-amber-50 text-amber-600 flex items-center justify-center mx-auto">
                         <i data-lucide="coffee" class="w-6 h-6"></i>
                     </div>
                     <div>
-                        <p class="font-bold text-slate-800">주일 (밀린날 보충)</p>
-                        <p class="text-xs text-slate-500 mt-1">새로운 음원이 없는 날입니다.<br>놓친 진도가 있다면 편하게 채워보세요!</p>
+                        <p id="notice-title" class="font-bold text-slate-800">주일 (밀린날 보충)</p>
+                        <p id="notice-desc" class="text-xs text-slate-500 mt-1">새로운 음원이 없는 날입니다.<br>놓친 진도가 있다면 편하게 채워보세요!</p>
                     </div>
                     <button onclick="switchTab('missed')" class="inline-flex items-center gap-1.5 text-sm font-semibold text-amber-700 bg-amber-100 px-4 py-2 rounded-xl hover:bg-amber-200 transition">
                         <span>밀린 날 모아보기</span>
@@ -136,10 +136,10 @@
             <div class="flex items-center justify-between px-1">
                 <h2 class="text-lg font-bold text-slate-800" id="calendar-month-title">2027년 1월</h2>
                 <div class="flex gap-1">
-                    <button onclick="changeCalendarMonth(-1)" class="p-2 rounded-xl bg-white border border-slate-200 text-slate-600 hover:bg-slate-50">
+                    <button onclick="changeCalendarMonth(-1)" class="p-2 rounded-xl bg-white border border-slate-200 text-slate-600 hover:bg-slate-50" aria-label="이전 달">
                         <i data-lucide="chevron-left" class="w-4 h-4"></i>
                     </button>
-                    <button onclick="changeCalendarMonth(1)" class="p-2 rounded-xl bg-white border border-slate-200 text-slate-600 hover:bg-slate-50">
+                    <button onclick="changeCalendarMonth(1)" class="p-2 rounded-xl bg-white border border-slate-200 text-slate-600 hover:bg-slate-50" aria-label="다음 달">
                         <i data-lucide="chevron-right" class="w-4 h-4"></i>
                     </button>
                 </div>
@@ -244,6 +244,12 @@
             return new Date(y, m - 1, d);
         }
 
+        function syncCalendarToDate(dateStr) {
+            const d = parseDate(dateStr);
+            calYear = d.getFullYear();
+            calMonth = d.getMonth();
+        }
+
         function getDayOfWeekKor(dateStr) {
             const days = ['일', '월', '화', '수', '목', '금', '토'];
             return days[parseDate(dateStr).getDay()];
@@ -279,9 +285,13 @@
             try {
                 const res = await fetch('./schedule.json');
                 if (!res.ok) throw new Error('schedule.json 없음');
-                scheduleData = await res.json();
+                const parsed = await res.json();
+                if (!Array.isArray(parsed) || parsed.length === 0) {
+                    throw new Error('schedule.json 형식 오류');
+                }
+                scheduleData = parsed;
             } catch (e) {
-                console.warn('로컬 폴백 일정을 사용합니다:', e.message);
+                console.warn('내장 2027년 전체 일정을 사용합니다:', e.message);
                 scheduleData = buildFullFallbackSchedule();
             }
 
@@ -293,6 +303,7 @@
                 currentDateStr = scheduleData[0].date;
             }
 
+            syncCalendarToDate(currentDateStr);
             renderAll();
         }
 
@@ -427,17 +438,6 @@
             return result;
         }
 
-            const urlParams = new URLSearchParams(window.location.search);
-            const paramDate = urlParams.get('date');
-            if (paramDate && /^\d{4}-\d{2}-\d{2}$/.test(paramDate)) {
-                currentDateStr = paramDate;
-            } else if (scheduleData.length > 0 && realTodayStr < scheduleData[0].date) {
-                currentDateStr = scheduleData[0].date;
-            }
-
-            renderAll();
-        }
-
         function getMissedItems() {
             return scheduleData.filter(item => item.date < realTodayStr && !completedSet.has(item.date));
         }
@@ -514,6 +514,7 @@
         function renderDayCard() {
             const item = scheduleData.find(d => d.date === currentDateStr);
             const isSunday = parseDate(currentDateStr).getDay() === 0;
+            const isYearEnd = currentDateStr === '2027-12-31';
 
             document.getElementById('card-date-title').textContent = getKoreanDateLabel(currentDateStr);
 
@@ -522,13 +523,30 @@
             const sundayNotice = document.getElementById('card-sunday-notice');
             const roundBadge = document.getElementById('card-round-badge');
             const dayCount = document.getElementById('card-day-count');
+            const noticeTitle = document.getElementById('notice-title');
+            const noticeDesc = document.getElementById('notice-desc');
 
             if (!item) {
-                roundBadge.textContent = isSunday ? '주일' : '일정 없음';
-                dayCount.textContent = isSunday ? '밀린날 보충' : '휴식일';
                 readingArea.classList.add('hidden');
                 actionsArea.classList.add('hidden');
                 sundayNotice.classList.remove('hidden');
+
+                if (isYearEnd) {
+                    roundBadge.textContent = '3회 통독';
+                    dayCount.textContent = '마무리/여유일';
+                    noticeTitle.textContent = '마무리/여유일';
+                    noticeDesc.innerHTML = '1년 3회독 완독 감사 및 최종 정리의 날입니다.<br>밀린 진도가 있다면 오늘 채워보세요!';
+                } else if (isSunday) {
+                    roundBadge.textContent = '주일';
+                    dayCount.textContent = '밀린날 보충';
+                    noticeTitle.textContent = '주일 (밀린날 보충)';
+                    noticeDesc.innerHTML = '새로운 음원이 없는 날입니다.<br>놓친 진도가 있다면 편하게 채워보세요!';
+                } else {
+                    roundBadge.textContent = '일정 없음';
+                    dayCount.textContent = '휴식일';
+                    noticeTitle.textContent = '성경읽기 일정이 없는 날입니다';
+                    noticeDesc.innerHTML = '2027년 1월 1일부터 12월 30일까지<br>전체 읽기표가 제공됩니다.';
+                }
                 return;
             }
 
@@ -556,11 +574,13 @@
             const d = parseDate(currentDateStr);
             d.setDate(d.getDate() + offset);
             currentDateStr = formatDate(d);
+            syncCalendarToDate(currentDateStr);
             renderAll();
         }
 
         function goToDate(dateStr) {
             currentDateStr = dateStr;
+            syncCalendarToDate(dateStr);
             switchTab('today');
             renderAll();
         }
@@ -684,7 +704,7 @@
                         <p class="text-[11px] font-bold text-amber-600">${getKoreanDateLabel(item.date)} · ${item.day}일차</p>
                         <p class="text-sm font-bold text-slate-800 mt-0.5">${item.title}</p>
                     </div>
-                    <button onclick="goToDate('${item.date}')" class="px-3 py-1.5 bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-bold rounded-xl transition">
+                    <button onclick="goToDate('${item.date}')" class="px-3 py-1.5 bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-bold rounded-xl transition shrink-0">
                         보러가기
                     </button>
                 `;
