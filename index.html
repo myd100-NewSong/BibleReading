@@ -61,7 +61,7 @@
                     </button>
                     
                     <div class="text-center">
-                        <span id="card-round-badge" class="inline-block text-[11px] font-bold tracking-wider px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 mb-1">1회 통독</span>
+                        <span id="card-round-badge" class="inline-block text-[11px] font-bold tracking-wider px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 mb-1">1회 통독중</span>
                         <h2 id="card-date-title" class="text-xl font-bold text-slate-900">1월 1일 (금)</h2>
                         <p id="card-day-count" class="text-xs font-medium text-indigo-600">1일차</p>
                     </div>
@@ -532,7 +532,7 @@
                 sundayNotice.classList.remove('hidden');
 
                 if (isYearEnd) {
-                    roundBadge.textContent = '3회 통독';
+                    roundBadge.textContent = '3회 통독중';
                     dayCount.textContent = '마무리/여유일';
                     noticeTitle.textContent = '마무리/여유일';
                     noticeDesc.innerHTML = '1년 3회독 완독 감사 및 최종 정리의 날입니다.<br>밀린 진도가 있다면 오늘 채워보세요!';
@@ -554,7 +554,7 @@
             actionsArea.classList.remove('hidden');
             sundayNotice.classList.add('hidden');
 
-            roundBadge.textContent = `${item.round || 1}회 통독`;
+            roundBadge.textContent = `${item.round || 1}회 통독중`;
             dayCount.textContent = `${item.day}일차`;
             document.getElementById('card-reading-title').textContent = item.title;
 
