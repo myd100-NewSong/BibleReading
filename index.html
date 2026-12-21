@@ -3,7 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>2027 은평교회 성경읽기 음원 포털</title>
+    <link rel="icon" type="image/png" href="./icon.png">
+<link rel="apple-touch-icon" href="./icon.png">
+    <title>2027 은평교회 성경읽기</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts: Gowun Dodum -->
@@ -74,14 +76,44 @@
                 </div>
 
                 <!-- 오늘의 읽기 범위 -->
-                <div id="card-reading-area" class="bg-slate-50 rounded-2xl p-5 text-center mb-5 border border-slate-100">
-                    <p class="text-xs font-semibold text-slate-500 mb-2">오늘의 성경읽기</p>
+                <div id="card-reading-area" class="bg-slate-50 rounded-2xl p-4 text-center mb-4 border border-slate-100">
+                    <p class="text-xs font-semibold text-slate-500 mb-1.5">오늘의 성경읽기</p>
                     <p id="card-reading-title" class="text-xl font-bold text-slate-900 leading-relaxed">베드로전서 1-5장, 마가복음 1-7장</p>
                 </div>
 
-                <!-- 액션 버튼 (다운로드 & 완료 체크) -->
+                <!-- 액션 버튼 (바로 듣기 플레이어 & 다운로드 & 완료 체크) -->
                 <div id="card-actions" class="space-y-3">
-                    <button id="btn-download" onclick="downloadAudio()" class="w-full py-3.5 px-4 bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white font-semibold rounded-2xl shadow-md shadow-indigo-200 flex items-center justify-center gap-2 transition">
+                    <!-- 구글 드라이브 바로 듣기 플레이어 -->
+                    <div id="card-player-box" class="hidden space-y-1.5">
+                        <div class="flex items-center justify-between px-1">
+                            <p class="text-xs font-bold text-indigo-700 flex items-center gap-1.5">
+                                <i data-lucide="headphones" class="w-4 h-4"></i>
+                                <span>바로 듣기 (▶ 버튼 클릭)</span>
+                            </p>
+                            <a id="player-open-link" href="#" target="_blank" rel="noopener noreferrer" class="text-[11px] font-medium text-slate-500 hover:text-indigo-600 underline">
+                                새 창으로 크게 열기
+                            </a>
+                        </div>
+                        <div class="rounded-2xl overflow-hidden border border-indigo-100 bg-slate-50 shadow-inner">
+                            <iframe
+                                id="audio-iframe"
+                                src=""
+                                data-file-id=""
+                                class="w-full h-[120px] border-0"
+                                allow="autoplay"
+                                loading="lazy"
+                                title="오늘의 성경읽기 음원 플레이어">
+                            </iframe>
+                        </div>
+                    </div>
+
+                    <!-- 음원 준비 중 안내 (fileId 없을 때) -->
+                    <div id="card-player-empty" class="hidden bg-slate-50 border border-dashed border-slate-200 rounded-2xl p-4 text-center text-xs text-slate-500">
+                        이 날짜의 음원은 아직 준비 중입니다.
+                    </div>
+
+                    <!-- 음원 내려받기 (보조 버튼) -->
+                    <button id="btn-download" onclick="downloadAudio()" class="w-full py-3 px-4 bg-indigo-50 hover:bg-indigo-100 active:scale-[0.98] text-indigo-700 font-semibold rounded-2xl border border-indigo-200 flex items-center justify-center gap-2 transition">
                         <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
                             <polyline points="7 10 12 15 17 10"></polyline>
@@ -90,6 +122,7 @@
                         <span>음원 내려받기 (MP3)</span>
                     </button>
 
+                    <!-- 완료 체크 버튼 -->
                     <button id="btn-toggle-complete" onclick="toggleCurrentComplete()" class="w-full py-3 px-4 rounded-2xl font-semibold border-2 flex items-center justify-center gap-2 transition active:scale-[0.98]">
                         <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
@@ -258,6 +291,10 @@
         function getKoreanDateLabel(dateStr) {
             const d = parseDate(dateStr);
             return `${d.getMonth() + 1}월 ${d.getDate()}일 (${getDayOfWeekKor(dateStr)})`;
+        }
+
+        function hasValidFileId(item) {
+            return Boolean(item && item.fileId && !item.fileId.includes('여기에_'));
         }
 
         function loadProgress() {
@@ -474,7 +511,7 @@
                         <div>
                             <p class="text-xs font-bold text-indigo-600 mb-0.5">시작 안내</p>
                             <p class="text-sm font-bold">통독 시작까지 <span class="text-indigo-700 underline">D-${diffDays}</span> 남았어요!</p>
-                            <p class="text-xs text-indigo-700/80 mt-1">1월 1일부터 첫날 음원을 내려받으실 수 있습니다.</p>
+                            <p class="text-xs text-indigo-700/80 mt-1">1월 1일부터 첫날 말씀을 바로 들으실 수 있습니다.</p>
                         </div>
                         <i data-lucide="sparkles" class="w-6 h-6 text-indigo-500 shrink-0"></i>
                     </div>
@@ -537,10 +574,21 @@
             const noticeTitle = document.getElementById('notice-title');
             const noticeDesc = document.getElementById('notice-desc');
 
+            const playerBox = document.getElementById('card-player-box');
+            const playerEmpty = document.getElementById('card-player-empty');
+            const iframe = document.getElementById('audio-iframe');
+            const openLink = document.getElementById('player-open-link');
+
             if (!item) {
                 readingArea.classList.add('hidden');
                 actionsArea.classList.add('hidden');
                 sundayNotice.classList.remove('hidden');
+
+                // 다른 날로 이동했을 때 이전 음원 재생 중지
+                if (iframe.getAttribute('data-file-id')) {
+                    iframe.src = '';
+                    iframe.setAttribute('data-file-id', '');
+                }
 
                 if (isYearEnd) {
                     roundBadge.textContent = '3회 통독중';
@@ -568,6 +616,25 @@
             roundBadge.textContent = `${item.round || 1}회 통독중`;
             dayCount.textContent = `${item.day}일차`;
             document.getElementById('card-reading-title').textContent = item.title;
+
+            // 바로 듣기 플레이어 갱신 (fileId가 실제로 바뀔 때만 iframe reload → 재생 중 완료 체크 시 끊김 방지)
+            if (hasValidFileId(item)) {
+                playerBox.classList.remove('hidden');
+                playerEmpty.classList.add('hidden');
+                const previewUrl = `https://drive.google.com/file/d/${item.fileId}/preview`;
+                openLink.href = previewUrl;
+                if (iframe.getAttribute('data-file-id') !== item.fileId) {
+                    iframe.src = previewUrl;
+                    iframe.setAttribute('data-file-id', item.fileId);
+                }
+            } else {
+                playerBox.classList.add('hidden');
+                playerEmpty.classList.remove('hidden');
+                if (iframe.getAttribute('data-file-id')) {
+                    iframe.src = '';
+                    iframe.setAttribute('data-file-id', '');
+                }
+            }
 
             const isDone = completedSet.has(currentDateStr);
             const toggleBtn = document.getElementById('btn-toggle-complete');
@@ -610,7 +677,7 @@
 
         function downloadAudio() {
             const item = scheduleData.find(d => d.date === currentDateStr);
-            if (!item || !item.fileId || item.fileId.includes('여기에_')) {
+            if (!hasValidFileId(item)) {
                 showModal('음원 링크 준비 중', '아직 이 날짜의 구글 드라이브 파일 ID가 연결되지 않았습니다.\nschedule.json 파일에 실제 파일 ID를 입력해 주세요.');
                 return;
             }
