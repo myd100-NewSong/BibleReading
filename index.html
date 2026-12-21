@@ -68,12 +68,10 @@
                 </div>
 
                 <!-- 오늘의 읽기 범위 -->
-            <div id="card-reading-area" class="bg-slate-50 rounded-2xl p-4 text-center mb-5 border border-slate-100">
-                <p id="card-step-meta" class="text-[11px] font-semibold text-indigo-600 mb-1">Step 1 (상) · 12장</p>
-                <p class="text-xs text-slate-500 mb-1">오늘의 말씀 범위</p>
-                <p id="card-reading-title" class="text-base font-bold text-slate-800 leading-snug">베드로전서 1-5장, 마가복음 1-7장</p>
-                <p id="card-part-meta" class="text-[11px] text-slate-400 mt-1.5">Part I. 초대 그리스도인이 현대 그리스도인에게</p>
-            </div>
+                <div id="card-reading-area" class="bg-slate-50 rounded-2xl p-5 text-center mb-5 border border-slate-100">
+                    <p class="text-xs font-semibold text-slate-500 mb-2">오늘의 성경읽기</p>
+                    <p id="card-reading-title" class="text-xl font-bold text-slate-900 leading-relaxed">베드로전서 1-5장, 마가복음 1-7장</p>
+                </div>
 
                 <!-- 액션 버튼 (다운로드 & 완료 체크) -->
                 <div id="card-actions" class="space-y-3">
@@ -212,15 +210,12 @@
         const STORAGE_KEY = 'mcheyne_completed_dates_v1';
         let scheduleData = [];
         let completedSet = new Set();
-        
-        // 테스트 및 실제 사용을 위한 '오늘' 날짜 기준
-        // 실제 날짜가 2027년 1월 이전이면 테스트 편의상 시작일(2027-01-01) 기준 D-day 안내 표시
+
         const realTodayStr = formatDate(new Date());
         let currentDateStr = realTodayStr;
         let calYear = 2027;
         let calMonth = 0; // 0 = 1월
 
-        // 날짜 유틸리티 (YYYY-MM-DD)
         function formatDate(date) {
             const y = date.getFullYear();
             const m = String(date.getMonth() + 1).padStart(2, '0');
@@ -239,19 +234,20 @@
         }
 
         function getKoreanDateLabel(dateStr) {
-            const [, m, d] = dateStr.split('-').map(Number);
-            return `${m}월 ${d}일 (${getDayOfWeekKor(dateStr)})`;
+            const d = parseDate(dateStr);
+            return `${d.getMonth() + 1}월 ${d.getDate()}일 (${getDayOfWeekKor(dateStr)})`;
         }
 
-        // 로컬스토리지 로드/저장
         function loadProgress() {
             try {
-                const saved = localStorage.getItem(STORAGE_KEY);
-                if (saved) {
-                    completedSet = new Set(JSON.parse(saved));
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return;
+                const parsed = JSON.parse(raw);
+                if (Array.isArray(parsed)) {
+                    completedSet = new Set(parsed);
                 }
             } catch (e) {
-                console.error('진도 로드 실패:', e);
+                console.warn('완료 기록을 불러오지 못했습니다:', e);
             }
         }
 
@@ -259,11 +255,10 @@
             try {
                 localStorage.setItem(STORAGE_KEY, JSON.stringify([...completedSet]));
             } catch (e) {
-                console.error('진도 저장 실패:', e);
+                console.warn('완료 기록을 저장하지 못했습니다:', e);
             }
         }
 
-        // schedule.json 불러오기 (실패 시 실제 2027년 1~2주차 일정 폴백)
         async function loadSchedule() {
             try {
                 const res = await fetch('./schedule.json');
@@ -272,36 +267,34 @@
             } catch (e) {
                 console.warn('로컬 폴백 일정을 사용합니다:', e.message);
                 scheduleData = [
-                    { date: "2027-01-01", day: 1, round: 1, step: "Step 1 (상)", part: "Part I. 초대 그리스도인이 현대 그리스도인에게", title: "베드로전서 1-5장, 마가복음 1-7장", chapters: 12, fileId: "여기에_구글드라이브_파일ID_입력" },
-                    { date: "2027-01-02", day: 2, round: 1, step: "Step 1 (하)", part: "Part I. 초대 그리스도인이 현대 그리스도인에게", title: "마가복음 8-16장, 베드로후서 1-3장", chapters: 12, fileId: "여기에_구글드라이브_파일ID_입력" },
-                    { date: "2027-01-04", day: 3, round: 1, step: "Step 2 (상)", part: "Part I. 초대 그리스도인이 현대 그리스도인에게", title: "빌립보서 1-4장, 데살로니가전서 1-5장, 데살로니가후서 1-2장", chapters: 11, fileId: "여기에_구글드라이브_파일ID_입력" },
-                    { date: "2027-01-05", day: 4, round: 1, step: "Step 2 (하)", part: "Part I. 초대 그리스도인이 현대 그리스도인에게", title: "데살로니가후서 3장, 디모데전서 1-6장, 디모데후서 1-4장", chapters: 11, fileId: "여기에_구글드라이브_파일ID_입력" },
-                    { date: "2027-01-06", day: 5, round: 1, step: "Step 3 (상)", part: "Part II. 인생 최대의 질문들", title: "전도서 1-11장", chapters: 11, fileId: "여기에_구글드라이브_파일ID_입력" },
-                    { date: "2027-01-07", day: 6, round: 1, step: "Step 3 (하)", part: "Part II. 인생 최대의 질문들", title: "전도서 12장, 시편 37-39장, 시편 41장, 욥기 1-3장, 시편 49장, 시편 73장, 시편 88장", chapters: 11, fileId: "여기에_구글드라이브_파일ID_입력" },
-                    { date: "2027-01-08", day: 7, round: 1, step: "Step 4 (상)", part: "Part II. 인생 최대의 질문들", title: "욥기 4-14장", chapters: 11, fileId: "여기에_구글드라이브_파일ID_입력" },
-                    { date: "2027-01-09", day: 8, round: 1, step: "Step 4 (하)", part: "Part II. 인생 최대의 질문들", title: "욥기 15-26장", chapters: 12, fileId: "여기에_구글드라이브_파일ID_입력" }
+                    { date: "2027-01-01", day: 1, round: 1, title: "베드로전서 1-5장, 마가복음 1-7장", fileId: "여기에_구글드라이브_파일ID_입력" },
+                    { date: "2027-01-02", day: 2, round: 1, title: "마가복음 8-16장, 베드로후서 1-3장", fileId: "여기에_구글드라이브_파일ID_입력" },
+                    { date: "2027-01-04", day: 3, round: 1, title: "빌립보서 1-4장, 데살로니가전서 1-5장, 데살로니가후서 1-2장", fileId: "여기에_구글드라이브_파일ID_입력" },
+                    { date: "2027-01-05", day: 4, round: 1, title: "데살로니가후서 3장, 디모데전서 1-6장, 디모데후서 1-4장", fileId: "여기에_구글드라이브_파일ID_입력" },
+                    { date: "2027-01-06", day: 5, round: 1, title: "전도서 1-11장", fileId: "여기에_구글드라이브_파일ID_입력" },
+                    { date: "2027-01-07", day: 6, round: 1, title: "전도서 12장, 시편 37-39장, 시편 41장, 욥기 1-3장, 시편 49장, 시편 73장, 시편 88장", fileId: "여기에_구글드라이브_파일ID_입력" },
+                    { date: "2027-01-08", day: 7, round: 1, title: "욥기 4-14장", fileId: "여기에_구글드라이브_파일ID_입력" },
+                    { date: "2027-01-09", day: 8, round: 1, title: "욥기 15-26장", fileId: "여기에_구글드라이브_파일ID_입력" },
+                    { date: "2027-01-11", day: 9, round: 1, title: "에베소서 1-6장, 욥기 27-31장", fileId: "여기에_구글드라이브_파일ID_입력" },
+                    { date: "2027-01-12", day: 10, round: 1, title: "욥기 32-42장", fileId: "여기에_구글드라이브_파일ID_입력" }
                 ];
             }
 
-            // URL 파라미터(?date=2027-01-05) 확인
             const urlParams = new URLSearchParams(window.location.search);
             const paramDate = urlParams.get('date');
             if (paramDate && /^\d{4}-\d{2}-\d{2}$/.test(paramDate)) {
                 currentDateStr = paramDate;
             } else if (scheduleData.length > 0 && realTodayStr < scheduleData[0].date) {
-                // 아직 시작 전이면 첫날을 기본 화면으로 표시
                 currentDateStr = scheduleData[0].date;
             }
 
             renderAll();
         }
 
-        // 놓친 날(오늘 이전 날짜 중 완료하지 않은 날) 계산
         function getMissedItems() {
             return scheduleData.filter(item => item.date < realTodayStr && !completedSet.has(item.date));
         }
 
-        // 전체 UI 갱신
         function renderAll() {
             renderSmartBanner();
             renderDayCard();
@@ -310,12 +303,10 @@
             lucide.createIcons();
         }
 
-        // 1. 상단 스마트 배너 렌더링
         function renderSmartBanner() {
             const banner = document.getElementById('smart-banner');
             const firstDate = scheduleData[0]?.date;
-            
-            // 시작 전인 경우
+
             if (firstDate && realTodayStr < firstDate) {
                 const diffTime = parseDate(firstDate) - parseDate(realTodayStr);
                 const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
@@ -373,7 +364,6 @@
             }
         }
 
-        // 2. 메인 날짜 카드 렌더링
         function renderDayCard() {
             const item = scheduleData.find(d => d.date === currentDateStr);
             const isSunday = parseDate(currentDateStr).getDay() === 0;
@@ -402,18 +392,19 @@
             roundBadge.textContent = `${item.round || 1}회독`;
             dayCount.textContent = `${item.day}일차`;
             document.getElementById('card-reading-title').textContent = item.title;
-            const stepMeta = document.getElementById('card-step-meta');
-            const partMeta = document.getElementById('card-part-meta');
-            if (stepMeta) {
-                const chapterText = item.chapters ? ` · ${item.chapters}장` : '';
-                stepMeta.textContent = `${item.step || ''}${chapterText}`.replace(/^ · /, '');
-            }
-            if (partMeta) {
-                partMeta.textContent = item.part || '';
+
+            const isDone = completedSet.has(currentDateStr);
+            const toggleBtn = document.getElementById('btn-toggle-complete');
+            const toggleText = document.getElementById('btn-complete-text');
+            if (isDone) {
+                toggleBtn.className = 'w-full py-3 px-4 rounded-2xl font-semibold border-2 border-emerald-500 bg-emerald-50 text-emerald-700 flex items-center justify-center gap-2 transition active:scale-[0.98]';
+                toggleText.textContent = '완료됨 (다시 누르면 취소)';
+            } else {
+                toggleBtn.className = 'w-full py-3 px-4 rounded-2xl font-semibold border-2 border-slate-200 bg-white text-slate-700 hover:bg-slate-50 flex items-center justify-center gap-2 transition active:scale-[0.98]';
+                toggleText.textContent = '오늘 진도 완료 체크하기';
             }
         }
 
-        // 날짜 이동 (< 어제 | 내일 >)
         function moveDay(offset) {
             const d = parseDate(currentDateStr);
             d.setDate(d.getDate() + offset);
@@ -427,7 +418,6 @@
             renderAll();
         }
 
-        // 완료 체크 토글
         function toggleCurrentComplete() {
             if (completedSet.has(currentDateStr)) {
                 completedSet.delete(currentDateStr);
@@ -440,7 +430,6 @@
             renderAll();
         }
 
-        // 구글 드라이브 직접 다운로드 링크 실행
         function downloadAudio() {
             const item = scheduleData.find(d => d.date === currentDateStr);
             if (!item || !item.fileId || item.fileId.includes('여기에_')) {
@@ -451,7 +440,6 @@
             const downloadUrl = `https://drive.google.com/uc?export=download&id=${item.fileId}`;
             window.open(downloadUrl, '_blank');
 
-            // 다운로드 후 자동 완료 체크 제안 모달
             if (!completedSet.has(currentDateStr)) {
                 setTimeout(() => {
                     showModal(
@@ -472,7 +460,6 @@
             }
         }
 
-        // 3. 달력 렌더링
         function changeCalendarMonth(offset) {
             calMonth += offset;
             if (calMonth < 0) { calMonth = 11; calYear--; }
@@ -500,7 +487,7 @@
                 const isPast = dateStr < realTodayStr;
 
                 let cellClass = 'w-9 h-9 mx-auto rounded-full flex items-center justify-center text-xs font-semibold transition cursor-pointer ';
-                
+
                 if (item && isDone) {
                     cellClass += 'bg-emerald-500 text-white shadow-sm';
                 } else if (item && isPast && !isDone) {
@@ -523,7 +510,6 @@
             }
         }
 
-        // 4. 밀린 날 목록 렌더링
         function renderMissedTab() {
             const missed = getMissedItems();
             document.getElementById('missed-count-pill').textContent = `${missed.length}일`;
@@ -559,7 +545,6 @@
             });
         }
 
-        // 탭 전환
         function switchTab(tab) {
             ['today', 'calendar', 'missed'].forEach(t => {
                 document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
@@ -574,7 +559,6 @@
             });
         }
 
-        // 공유 링크 복사
         function copyShareLink() {
             const url = `${window.location.origin}${window.location.pathname}?date=${currentDateStr}`;
             const input = document.createElement('input');
@@ -586,7 +570,6 @@
             showToast('날짜 링크가 복사되었습니다! 카톡에 붙여넣어 보세요.');
         }
 
-        // 홈 화면 추가 안내 모달
         function showHomeGuide() {
             showModal(
                 '홈 화면에 추가하기',
@@ -594,7 +577,6 @@
             );
         }
 
-        // 모달 제어
         function showModal(title, message, buttons = null) {
             document.getElementById('modal-title').textContent = title;
             document.getElementById('modal-message').textContent = message;
@@ -620,7 +602,6 @@
             document.getElementById('custom-modal').classList.add('hidden');
         }
 
-        // 토스트 알림
         let toastTimer;
         function showToast(msg) {
             const toast = document.getElementById('toast');
@@ -632,7 +613,6 @@
             }, 2200);
         }
 
-        // 초기화 실행
         window.onload = function() {
             loadProgress();
             loadSchedule();
