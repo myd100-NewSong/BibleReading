@@ -30,11 +30,13 @@
     <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-100 px-4 py-3 flex items-center justify-between">
         <div>
             <h1 class="text-lg font-bold text-slate-800 tracking-tight">2027 은평교회 성경읽기</h1>
-            <p class="text-[11px] text-slate-500" id="header-subtitle">2027년 통독 프로젝트</p>
         </div>
-        <button onclick="showHomeGuide()" class="text-xs font-medium text-indigo-600 bg-indigo-50 px-2.5 py-1.5 rounded-full flex items-center gap-1 hover:bg-indigo-100 transition">
-            <i data-lucide="smartphone" class="w-3.5 h-3.5"></i>
-            홈 화면 추가
+        <button onclick="showHomeGuide()" class="text-xs font-medium text-indigo-600 bg-indigo-50 px-3 py-1.5 rounded-full flex items-center gap-1.5 whitespace-nowrap shrink-0 hover:bg-indigo-100 transition">
+            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect>
+                <line x1="12" y1="18" x2="12.01" y2="18"></line>
+            </svg>
+            <span>홈 화면 추가</span>
         </button>
     </header>
 
@@ -52,18 +54,22 @@
             <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-5 relative overflow-hidden">
                 <!-- 상단 회독 배지 & 날짜 이동 -->
                 <div class="flex items-center justify-between mb-4">
-                    <button onclick="moveDay(-1)" class="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-700 hover:bg-slate-200 active:scale-95 transition" aria-label="이전 날">
-                        <i data-lucide="chevron-left" class="w-6 h-6"></i>
+                    <button onclick="moveDay(-1)" class="w-10 h-10 shrink-0 rounded-full bg-slate-100 flex items-center justify-center text-slate-700 hover:bg-slate-200 active:scale-95 transition" aria-label="이전 날">
+                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <polyline points="15 18 9 12 15 6"></polyline>
+                        </svg>
                     </button>
                     
                     <div class="text-center">
-                        <span id="card-round-badge" class="inline-block text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 mb-1">1회독</span>
+                        <span id="card-round-badge" class="inline-block text-[11px] font-bold tracking-wider px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 mb-1">1회 통독</span>
                         <h2 id="card-date-title" class="text-xl font-bold text-slate-900">1월 1일 (금)</h2>
                         <p id="card-day-count" class="text-xs font-medium text-indigo-600">1일차</p>
                     </div>
 
-                    <button onclick="moveDay(1)" class="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-700 hover:bg-slate-200 active:scale-95 transition" aria-label="다음 날">
-                        <i data-lucide="chevron-right" class="w-6 h-6"></i>
+                    <button onclick="moveDay(1)" class="w-10 h-10 shrink-0 rounded-full bg-slate-100 flex items-center justify-center text-slate-700 hover:bg-slate-200 active:scale-95 transition" aria-label="다음 날">
+                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <polyline points="9 18 15 12 9 6"></polyline>
+                        </svg>
                     </button>
                 </div>
 
@@ -76,12 +82,19 @@
                 <!-- 액션 버튼 (다운로드 & 완료 체크) -->
                 <div id="card-actions" class="space-y-3">
                     <button id="btn-download" onclick="downloadAudio()" class="w-full py-3.5 px-4 bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white font-semibold rounded-2xl shadow-md shadow-indigo-200 flex items-center justify-center gap-2 transition">
-                        <i data-lucide="download" class="w-5 h-5"></i>
+                        <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <polyline points="7 10 12 15 17 10"></polyline>
+                            <line x1="12" y1="15" x2="12" y2="3"></line>
+                        </svg>
                         <span>음원 내려받기 (MP3)</span>
                     </button>
 
                     <button id="btn-toggle-complete" onclick="toggleCurrentComplete()" class="w-full py-3 px-4 rounded-2xl font-semibold border-2 flex items-center justify-center gap-2 transition active:scale-[0.98]">
-                        <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+                        <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                            <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                        </svg>
                         <span id="btn-complete-text">오늘 진도 완료 체크하기</span>
                     </button>
                 </div>
@@ -103,14 +116,17 @@
             </div>
 
             <!-- 빠른 카톡 공유 / 링크 복사 -->
-            <div class="bg-slate-50 rounded-2xl p-3.5 flex items-center justify-between border border-slate-100">
+            <div class="bg-slate-50 rounded-2xl p-3.5 flex items-center justify-between gap-3 border border-slate-100">
                 <div class="text-xs text-slate-600">
                     <p class="font-semibold text-slate-800">이 날짜 바로 열기 링크</p>
                     <p class="text-[11px] text-slate-500">카톡방에 공유해 보세요</p>
                 </div>
-                <button onclick="copyShareLink()" class="px-3 py-1.5 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-50 active:scale-95 transition flex items-center gap-1">
-                    <i data-lucide="link" class="w-3.5 h-3.5"></i>
-                    복사
+                <button onclick="copyShareLink()" class="px-3 py-1.5 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-50 active:scale-95 transition inline-flex items-center gap-1 whitespace-nowrap shrink-0">
+                    <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+                        <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+                    </svg>
+                    <span>복사</span>
                 </button>
             </div>
         </div>
@@ -520,7 +536,7 @@
             actionsArea.classList.remove('hidden');
             sundayNotice.classList.add('hidden');
 
-            roundBadge.textContent = `${item.round || 1}회독`;
+            roundBadge.textContent = `${item.round || 1}회 통독`;
             dayCount.textContent = `${item.day}일차`;
             document.getElementById('card-reading-title').textContent = item.title;
 
