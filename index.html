@@ -81,10 +81,10 @@
                     <p id="card-reading-title" class="text-xl font-bold text-slate-900 leading-relaxed">베드로전서 1-5장, 마가복음 1-7장</p>
                 </div>
 
-                <!-- 액션 영역 (큰 바로 듣기 버튼 & 작은 다운로드 & 완료 체크) -->
-                <div id="card-actions" class="space-y-3">
+                <!-- 액션 영역 (바로 듣기 & 오늘 말씀 읽기 & 작은 다운로드 & 완료 체크) -->
+                <div id="card-actions" class="space-y-2.5">
                     <!-- 큰 바로 듣기 버튼 (fileId 있을 때) -->
-                    <div id="card-play-area" class="hidden space-y-1.5">
+                    <div id="card-play-area" class="hidden space-y-1">
                         <button onclick="playAudio()" class="w-full py-4 px-4 bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white text-base font-bold rounded-2xl shadow-md shadow-indigo-200 flex items-center justify-center gap-2.5 transition">
                             <svg class="w-6 h-6 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                                 <polygon points="6 4 20 12 6 20 6 4"></polygon>
@@ -95,9 +95,15 @@
                     </div>
 
                     <!-- 음원 준비 중 안내 (fileId 없을 때) -->
-                    <div id="card-player-empty" class="hidden bg-slate-50 border border-dashed border-slate-200 rounded-2xl p-4 text-center text-xs text-slate-500">
+                    <div id="card-player-empty" class="hidden bg-slate-50 border border-dashed border-slate-200 rounded-2xl p-3.5 text-center text-xs text-slate-500">
                         이 날짜의 음원은 아직 준비 중입니다.
                     </div>
+
+                    <!-- 오늘 말씀 읽기 (성경 본문 큰 글씨) 버튼 -->
+                    <button onclick="openBibleReader()" class="w-full py-3.5 px-4 bg-indigo-50 hover:bg-indigo-100 active:scale-[0.98] text-indigo-800 text-sm font-bold rounded-2xl border border-indigo-200 flex items-center justify-center gap-2 transition">
+                        <i data-lucide="book-open-text" class="w-5 h-5 shrink-0"></i>
+                        <span>오늘 말씀 읽기 (큰 글씨)</span>
+                    </button>
 
                     <!-- 음원 내려받기 (작은 보조 바) -->
                     <div id="card-download-row" class="flex items-center justify-between px-1 pt-0.5">
@@ -225,6 +231,34 @@
         </button>
     </nav>
 
+    <!-- 성경 본문 읽기 전체화면 리더 모달 -->
+    <div id="bible-reader-modal" class="hidden fixed inset-0 z-50 bg-white flex flex-col max-w-md mx-auto shadow-2xl">
+        <!-- 리더 상단 헤더 -->
+        <div class="shrink-0 border-b border-slate-200 bg-white/95 backdrop-blur-md px-3.5 py-2.5 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+                <p id="reader-date-label" class="text-[11px] font-bold text-indigo-600">1월 1일 (금) · 1일차</p>
+                <p id="reader-title-label" class="text-sm font-bold text-slate-900 truncate">베드로전서 1-5장, 마가복음 1-7장</p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+                <button onclick="changeReaderFontSize(-2)" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center justify-center transition" aria-label="글씨 작게">가-</button>
+                <button onclick="changeReaderFontSize(2)" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-bold flex items-center justify-center transition" aria-label="글씨 크게">가+</button>
+                <button onclick="closeBibleReader()" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-900 text-white flex items-center justify-center transition" aria-label="닫기">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- 장별 빠른 이동 칩 -->
+        <div id="reader-chapter-nav" class="shrink-0 border-b border-slate-100 bg-slate-50 px-3 py-2 flex gap-1.5 overflow-x-auto no-scrollbar">
+            <!-- JS 렌더링 -->
+        </div>
+
+        <!-- 본문 스크롤 영역 -->
+        <div id="reader-body" class="flex-1 overflow-y-auto px-4 py-5 space-y-8 bg-[#FFFDF9]">
+            <!-- JS 렌더링 -->
+        </div>
+    </div>
+
     <!-- 커스텀 모달 / 메시지 박스 (alert 대신 사용) -->
     <div id="custom-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-4 text-center">
@@ -247,13 +281,55 @@
     <script>
         // 기본 설정 및 상태
         const STORAGE_KEY = 'mcheyne_completed_dates_v1';
+        const READER_FONT_KEY = 'bible_reader_font_size_v1';
         let scheduleData = [];
         let completedSet = new Set();
+        let bibleData = null;
+        let readerFontSize = 19;
 
         const realTodayStr = formatDate(new Date());
         let currentDateStr = realTodayStr;
         let calYear = 2027;
         let calMonth = 0; // 0 = 1월
+
+        const BOOK_ALIASES = {
+            '아가': ['아가서', '아'],
+            '요한일서': ['요한1서', '요1'],
+            '요한이서': ['요한2서', '요2'],
+            '요한삼서': ['요한3서', '요3'],
+            '예레미야애가': ['애가', '렘애'],
+            '데살로니가전서': ['살전'],
+            '데살로니가후서': ['살후'],
+            '디모데전서': ['딤전'],
+            '디모데후서': ['딤후'],
+            '고린도전서': ['고전'],
+            '고린도후서': ['고후'],
+            '베드로전서': ['벧전'],
+            '베드로후서': ['벧후'],
+            '사무엘상': ['삼상'],
+            '사무엘하': ['삼하'],
+            '열왕기상': ['왕상'],
+            '열왕기하': ['왕하'],
+            '역대상': ['대상'],
+            '역대하': ['대하']
+        };
+
+        const BOOK_SHORT_NAMES = {
+            '창세기': '창', '출애굽기': '출', '레위기': '레', '민수기': '민', '신명기': '신',
+            '여호수아': '수', '사사기': '삿', '룻기': '룻', '사무엘상': '삼상', '사무엘하': '삼하',
+            '열왕기상': '왕상', '열왕기하': '왕하', '역대상': '대상', '역대하': '대하', '에스라': '스',
+            '느헤미야': '느', '에스더': '에', '욥기': '욥', '시편': '시', '잠언': '잠',
+            '전도서': '전', '아가': '아', '이사야': '사', '예레미야': '렘', '예레미야애가': '애',
+            '에스겔': '겔', '다니엘': '단', '호세아': '호', '요엘': '욜', '아모스': '암',
+            '오바댜': '옵', '요나': '욘', '미가': '미', '나훔': '나', '하박국': '합',
+            '스바냐': '습', '학개': '학', '스가랴': '슥', '말라기': '말',
+            '마태복음': '마', '마가복음': '막', '누가복음': '눅', '요한복음': '요', '사도행전': '행',
+            '로마서': '롬', '고린도전서': '고전', '고린도후서': '고후', '갈라디아서': '갈', '에베소서': '엡',
+            '빌립보서': '빌', '골로새서': '골', '데살로니가전서': '살전', '데살로니가후서': '살후', '디모데전서': '딤전',
+            '디모데후서': '딤후', '디도서': '딛', '빌레몬서': '몬', '히브리서': '히', '야고보서': '약',
+            '베드로전서': '벧전', '베드로후서': '벧후', '요한일서': '요일', '요한이서': '요이', '요한삼서': '요삼',
+            '유다서': '유', '요한계시록': '계'
+        };
 
         function formatDate(date) {
             const y = date.getFullYear();
@@ -290,13 +366,18 @@
         function loadProgress() {
             try {
                 const raw = localStorage.getItem(STORAGE_KEY);
-                if (!raw) return;
-                const parsed = JSON.parse(raw);
-                if (Array.isArray(parsed)) {
-                    completedSet = new Set(parsed);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed)) {
+                        completedSet = new Set(parsed);
+                    }
+                }
+                const savedSize = Number(localStorage.getItem(READER_FONT_KEY));
+                if (savedSize >= 15 && savedSize <= 30) {
+                    readerFontSize = savedSize;
                 }
             } catch (e) {
-                console.warn('완료 기록을 불러오지 못했습니다:', e);
+                console.warn('저장 기록을 불러오지 못했습니다:', e);
             }
         }
 
@@ -689,6 +770,167 @@
             }
         }
 
+        // ===== 성경 본문 리더 기능 =====
+        function findBookKey(bookName) {
+            if (!bibleData) return null;
+            if (bibleData[bookName]) return bookName;
+            const aliases = BOOK_ALIASES[bookName] || [];
+            for (const alias of aliases) {
+                if (bibleData[alias]) return alias;
+            }
+            return null;
+        }
+
+        function parseReadingRange(title) {
+            const ranges = [];
+            const parts = title.split(',');
+            for (const raw of parts) {
+                const part = raw.trim();
+                const m = part.match(/^([가-힣]+)\s+(\d+)(?:-(\d+))?장$/);
+                if (!m) continue;
+                const book = m[1];
+                const start = Number(m[2]);
+                const end = m[3] ? Number(m[3]) : start;
+                ranges.push({ book, start, end });
+            }
+            return ranges;
+        }
+
+        function applyReaderFontSize() {
+            const body = document.getElementById('reader-body');
+            body.querySelectorAll('.bible-verse-text').forEach(el => {
+                el.style.fontSize = `${readerFontSize}px`;
+            });
+        }
+
+        function changeReaderFontSize(delta) {
+            readerFontSize = Math.min(30, Math.max(15, readerFontSize + delta));
+            try {
+                localStorage.setItem(READER_FONT_KEY, String(readerFontSize));
+            } catch (e) {}
+            applyReaderFontSize();
+            showToast(`글씨 크기: ${readerFontSize}px`);
+        }
+
+        async function openBibleReader() {
+            const item = scheduleData.find(d => d.date === currentDateStr);
+            if (!item) return;
+
+            const modal = document.getElementById('bible-reader-modal');
+            const body = document.getElementById('reader-body');
+            const nav = document.getElementById('reader-chapter-nav');
+
+            document.getElementById('reader-date-label').textContent = `${getKoreanDateLabel(item.date)} · ${item.day}일차`;
+            document.getElementById('reader-title-label').textContent = item.title;
+
+            modal.classList.remove('hidden');
+            document.body.classList.add('overflow-hidden');
+            lucide.createIcons();
+
+            if (!bibleData) {
+                nav.innerHTML = '';
+                body.innerHTML = `
+                    <div class="py-16 text-center text-sm text-slate-500 space-y-2">
+                        <p class="font-bold text-slate-700">성경 본문을 불러오는 중입니다...</p>
+                        <p class="text-xs">처음 한 번만 불러오면 다음부터는 바로 열립니다.</p>
+                    </div>
+                `;
+                try {
+                    const res = await fetch('./bible.json');
+                    if (!res.ok) throw new Error('bible.json을 찾을 수 없습니다.');
+                    bibleData = await res.json();
+                } catch (e) {
+                    body.innerHTML = `
+                        <div class="bg-amber-50 border border-amber-200 rounded-2xl p-5 text-center space-y-2">
+                            <p class="font-bold text-amber-900 text-sm">성경 본문 파일(bible.json)을 불러오지 못했습니다</p>
+                            <p class="text-xs text-amber-800 leading-relaxed">
+                                index.html과 같은 위치에 <strong>bible.json</strong> 파일이 있는지 확인해 주세요.
+                            </p>
+                        </div>
+                    `;
+                    return;
+                }
+            }
+
+            const ranges = parseReadingRange(item.title);
+            const fragNav = document.createDocumentFragment();
+            const fragBody = document.createDocumentFragment();
+            let chapterIdx = 0;
+
+            for (const r of ranges) {
+                const key = findBookKey(r.book);
+                if (!key) continue;
+                const bookObj = bibleData[key];
+                const shortName = BOOK_SHORT_NAMES[r.book] || r.book;
+
+                for (let ch = r.start; ch <= r.end; ch++) {
+                    const chObj = bookObj[String(ch)];
+                    if (!chObj) continue;
+
+                    const sectionId = `reader-ch-${chapterIdx++}`;
+
+                    // 장 빠른 이동 버튼
+                    const chip = document.createElement('button');
+                    chip.className = 'px-2.5 py-1 rounded-full bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 hover:border-indigo-200 whitespace-nowrap shrink-0 transition';
+                    chip.textContent = `${shortName} ${ch}장`;
+                    chip.onclick = () => {
+                        const target = document.getElementById(sectionId);
+                        if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    };
+                    fragNav.appendChild(chip);
+
+                    // 장 섹션
+                    const section = document.createElement('section');
+                    section.id = sectionId;
+                    section.className = 'space-y-3 scroll-mt-4';
+
+                    const heading = document.createElement('h3');
+                    heading.className = 'text-lg font-bold text-indigo-800 pb-2 border-b-2 border-indigo-100';
+                    heading.textContent = `${r.book} ${ch}장`;
+                    section.appendChild(heading);
+
+                    const versesWrap = document.createElement('div');
+                    versesWrap.className = 'space-y-2.5';
+
+                    const verseNums = Object.keys(chObj).sort((a, b) => Number(a) - Number(b));
+                    for (const vNum of verseNums) {
+                        const p = document.createElement('p');
+                        p.className = 'bible-verse-text text-slate-800 leading-[1.85] break-keep';
+                        p.style.fontSize = `${readerFontSize}px`;
+
+                        const numSpan = document.createElement('span');
+                        numSpan.className = 'inline-block text-indigo-600 font-bold mr-1.5 text-[0.75em] align-baseline';
+                        numSpan.textContent = vNum;
+
+                        p.appendChild(numSpan);
+                        p.appendChild(document.createTextNode(chObj[vNum]));
+                        versesWrap.appendChild(p);
+                    }
+
+                    section.appendChild(versesWrap);
+                    fragBody.appendChild(section);
+                }
+            }
+
+            nav.innerHTML = '';
+            body.innerHTML = '';
+
+            if (chapterIdx === 0) {
+                body.innerHTML = `<p class="text-center text-sm text-slate-500 py-10">해당 범위의 본문을 찾지 못했습니다.</p>`;
+                return;
+            }
+
+            nav.appendChild(fragNav);
+            body.appendChild(fragBody);
+            body.scrollTop = 0;
+        }
+
+        function closeBibleReader() {
+            document.getElementById('bible-reader-modal').classList.add('hidden');
+            document.body.classList.remove('overflow-hidden');
+        }
+
+        // ===== 달력 / 밀린 날 / 기타 =====
         function changeCalendarMonth(offset) {
             calMonth += offset;
             if (calMonth < 0) { calMonth = 11; calYear--; }
