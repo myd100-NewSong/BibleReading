@@ -76,35 +76,22 @@
                 </div>
 
                 <!-- 오늘의 읽기 범위 -->
-                <div id="card-reading-area" class="bg-slate-50 rounded-2xl p-3.5 text-center mb-4 border border-slate-100">
-                    <p class="text-xs font-semibold text-slate-500 mb-1">오늘의 성경읽기</p>
-                    <p id="card-reading-title" class="text-lg font-bold text-slate-900 leading-relaxed">베드로전서 1-5장, 마가복음 1-7장</p>
+                <div id="card-reading-area" class="bg-slate-50 rounded-2xl p-4 text-center mb-4 border border-slate-100">
+                    <p class="text-xs font-semibold text-slate-500 mb-1.5">오늘의 성경읽기</p>
+                    <p id="card-reading-title" class="text-xl font-bold text-slate-900 leading-relaxed">베드로전서 1-5장, 마가복음 1-7장</p>
                 </div>
 
-                <!-- 액션 영역 (바로 듣기 플레이어 & 작은 다운로드 & 완료 체크) -->
+                <!-- 액션 영역 (큰 바로 듣기 버튼 & 작은 다운로드 & 완료 체크) -->
                 <div id="card-actions" class="space-y-3">
-                    <!-- 구글 드라이브 바로 듣기 플레이어 -->
-                    <div id="card-player-box" class="hidden space-y-1.5">
-                        <div class="flex items-center justify-between px-1">
-                            <p class="text-xs font-bold text-indigo-700 flex items-center gap-1.5">
-                                <i data-lucide="headphones" class="w-4 h-4"></i>
-                                <span>바로 듣기 (▶ 버튼 클릭)</span>
-                            </p>
-                            <a id="player-open-link" href="#" target="_blank" rel="noopener noreferrer" class="text-[11px] font-medium text-slate-500 hover:text-indigo-600 underline">
-                                새 창 열기
-                            </a>
-                        </div>
-                        <div class="rounded-2xl overflow-hidden border border-indigo-100 bg-slate-50">
-                            <iframe
-                                id="audio-iframe"
-                                src=""
-                                data-file-id=""
-                                class="w-full h-[220px] border-0 block"
-                                allow="autoplay"
-                                loading="lazy"
-                                title="오늘의 성경읽기 음원 플레이어">
-                            </iframe>
-                        </div>
+                    <!-- 큰 바로 듣기 버튼 (fileId 있을 때) -->
+                    <div id="card-play-area" class="hidden space-y-1.5">
+                        <button onclick="playAudio()" class="w-full py-4 px-4 bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white text-base font-bold rounded-2xl shadow-md shadow-indigo-200 flex items-center justify-center gap-2.5 transition">
+                            <svg class="w-6 h-6 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                <polygon points="6 4 20 12 6 20 6 4"></polygon>
+                            </svg>
+                            <span>말씀 바로 듣기</span>
+                        </button>
+                        <p class="text-[11px] text-center text-slate-500">큰 화면이 열리면 ▶ 버튼을 눌러 들어주세요.</p>
                     </div>
 
                     <!-- 음원 준비 중 안내 (fileId 없을 때) -->
@@ -113,7 +100,7 @@
                     </div>
 
                     <!-- 음원 내려받기 (작은 보조 바) -->
-                    <div class="flex items-center justify-between px-1 pt-0.5">
+                    <div id="card-download-row" class="flex items-center justify-between px-1 pt-0.5">
                         <span class="text-[11px] text-slate-500">파일로 저장하고 싶으신가요?</span>
                         <button id="btn-download" onclick="downloadAudio()" class="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 text-[11px] font-semibold rounded-lg border border-slate-200 inline-flex items-center gap-1 transition whitespace-nowrap shrink-0">
                             <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -577,21 +564,14 @@
             const noticeTitle = document.getElementById('notice-title');
             const noticeDesc = document.getElementById('notice-desc');
 
-            const playerBox = document.getElementById('card-player-box');
+            const playArea = document.getElementById('card-play-area');
             const playerEmpty = document.getElementById('card-player-empty');
-            const iframe = document.getElementById('audio-iframe');
-            const openLink = document.getElementById('player-open-link');
+            const downloadRow = document.getElementById('card-download-row');
 
             if (!item) {
                 readingArea.classList.add('hidden');
                 actionsArea.classList.add('hidden');
                 sundayNotice.classList.remove('hidden');
-
-                // 다른 날로 이동했을 때 이전 음원 재생 중지
-                if (iframe.getAttribute('data-file-id')) {
-                    iframe.src = '';
-                    iframe.setAttribute('data-file-id', '');
-                }
 
                 if (isYearEnd) {
                     roundBadge.textContent = '3회 통독중';
@@ -620,23 +600,14 @@
             dayCount.textContent = `${item.day}일차`;
             document.getElementById('card-reading-title').textContent = item.title;
 
-            // 바로 듣기 플레이어 갱신 (fileId가 실제로 바뀔 때만 iframe reload → 재생 중 완료 체크 시 끊김 방지)
             if (hasValidFileId(item)) {
-                playerBox.classList.remove('hidden');
+                playArea.classList.remove('hidden');
+                downloadRow.classList.remove('hidden');
                 playerEmpty.classList.add('hidden');
-                const previewUrl = `https://drive.google.com/file/d/${item.fileId}/preview`;
-                openLink.href = previewUrl;
-                if (iframe.getAttribute('data-file-id') !== item.fileId) {
-                    iframe.src = previewUrl;
-                    iframe.setAttribute('data-file-id', item.fileId);
-                }
             } else {
-                playerBox.classList.add('hidden');
+                playArea.classList.add('hidden');
+                downloadRow.classList.add('hidden');
                 playerEmpty.classList.remove('hidden');
-                if (iframe.getAttribute('data-file-id')) {
-                    iframe.src = '';
-                    iframe.setAttribute('data-file-id', '');
-                }
             }
 
             const isDone = completedSet.has(currentDateStr);
@@ -646,7 +617,7 @@
                 toggleBtn.className = 'w-full py-3.5 px-4 rounded-2xl font-semibold border-2 border-emerald-500 bg-emerald-50 text-emerald-700 flex items-center justify-center gap-2 transition active:scale-[0.98]';
                 toggleText.textContent = '완료됨 (다시 누르면 취소)';
             } else {
-                toggleBtn.className = 'w-full py-3.5 px-4 rounded-2xl font-semibold border-2 border-indigo-600 bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm flex items-center justify-center gap-2 transition active:scale-[0.98]';
+                toggleBtn.className = 'w-full py-3.5 px-4 rounded-2xl font-semibold border-2 border-slate-200 bg-white text-slate-700 hover:bg-slate-50 flex items-center justify-center gap-2 transition active:scale-[0.98]';
                 toggleText.textContent = '오늘 진도 완료 체크하기';
             }
         }
@@ -676,6 +647,16 @@
             }
             saveProgress();
             renderAll();
+        }
+
+        function playAudio() {
+            const item = scheduleData.find(d => d.date === currentDateStr);
+            if (!hasValidFileId(item)) {
+                showModal('음원 준비 중', '아직 이 날짜의 음원이 연결되지 않았습니다.');
+                return;
+            }
+            const previewUrl = `https://drive.google.com/file/d/${item.fileId}/preview`;
+            window.open(previewUrl, '_blank', 'noopener,noreferrer');
         }
 
         function downloadAudio() {
