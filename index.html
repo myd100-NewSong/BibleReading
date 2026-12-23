@@ -84,12 +84,11 @@
                 <!-- 오늘의 읽기 범위 -->
                 <div id="card-reading-area" class="bg-slate-50 rounded-2xl p-4 text-center mb-4 border border-slate-100">
                     <p class="text-xs font-semibold text-slate-500 mb-1.5">오늘의 성경읽기</p>
-                    <p id="card-reading-title" class="text-xl font-bold text-slate-900 leading-relaxed">베드로전서 1-5장, 마가복음 1-7장</p>
+                    <p id="card-reading-title" class="text-xl font-bold text-slate-900 leading-relaxed">베드로전서 1-5장, 마가복음 1-3장</p>
                 </div>
 
                 <!-- 액션 영역 -->
                 <div id="card-actions" class="space-y-2.5">
-                    <!-- 큰 바로 듣기 버튼 (성경 본문 + 하단 플레이어 동시 열기 & 바로 재생) -->
                     <button onclick="openBibleReader(true)" class="w-full py-4 px-4 bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white text-base font-bold rounded-2xl shadow-md shadow-indigo-200 flex items-center justify-center gap-2.5 transition">
                         <svg class="w-6 h-6 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                             <polygon points="6 4 20 12 6 20 6 4"></polygon>
@@ -97,13 +96,11 @@
                         <span>말씀 바로 듣기 (본문 함께 보기)</span>
                     </button>
 
-                    <!-- 오늘 말씀 읽기 (소리 없이 본문만 먼저 열기) -->
                     <button onclick="openBibleReader(false)" class="w-full py-3.5 px-4 bg-indigo-50 hover:bg-indigo-100 active:scale-[0.98] text-indigo-800 text-sm font-bold rounded-2xl border border-indigo-200 flex items-center justify-center gap-2 transition">
                         <i data-lucide="book-open-text" class="w-5 h-5 shrink-0"></i>
                         <span>오늘 말씀 읽기 (큰 글씨)</span>
                     </button>
 
-                    <!-- 음원 내려받기 (작은 보조 바) -->
                     <div class="flex items-center justify-between px-1 pt-0.5">
                         <span class="text-[11px] text-slate-500">파일로 저장하고 싶으신가요?</span>
                         <button id="btn-download" onclick="downloadAudio()" class="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 text-[11px] font-semibold rounded-lg border border-slate-200 inline-flex items-center gap-1 transition whitespace-nowrap shrink-0">
@@ -116,7 +113,6 @@
                         </button>
                     </div>
 
-                    <!-- 완료 체크 버튼 -->
                     <button id="btn-toggle-complete" onclick="toggleCurrentComplete()" class="w-full py-3.5 px-4 rounded-2xl font-semibold border-2 flex items-center justify-center gap-2 transition active:scale-[0.98]">
                         <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
@@ -126,7 +122,7 @@
                     </button>
                 </div>
 
-                <!-- 일요일/휴일/마무리일 안내 (숨김 기본) -->
+                <!-- 일요일/휴일/마무리일 안내 -->
                 <div id="card-sunday-notice" class="hidden text-center py-4 space-y-3">
                     <div class="w-12 h-12 rounded-full bg-amber-50 text-amber-600 flex items-center justify-center mx-auto">
                         <i data-lucide="coffee" class="w-6 h-6"></i>
@@ -172,7 +168,6 @@
                 </div>
             </div>
 
-            <!-- 색상 범례 -->
             <div class="flex flex-wrap gap-3 text-[11px] text-slate-600 bg-white p-3 rounded-2xl border border-slate-100">
                 <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-emerald-500 inline-block"></span>완독</div>
                 <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-amber-400 inline-block"></span>미완료(놓친 날)</div>
@@ -180,14 +175,11 @@
                 <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-slate-200 inline-block"></span>예정/주일</div>
             </div>
 
-            <!-- 달력 그리드 -->
             <div class="bg-white rounded-3xl border border-slate-200/80 p-4 shadow-sm">
                 <div class="grid grid-cols-7 text-center text-xs font-semibold text-slate-400 mb-3">
                     <div class="text-rose-500">일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div class="text-blue-500">토</div>
                 </div>
-                <div id="calendar-grid" class="grid grid-cols-7 gap-y-2.5 gap-x-1 text-center">
-                    <!-- JS 렌더링 -->
-                </div>
+                <div id="calendar-grid" class="grid grid-cols-7 gap-y-2.5 gap-x-1 text-center"></div>
             </div>
         </div>
 
@@ -201,14 +193,12 @@
                 <span id="missed-count-pill" class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">0일</span>
             </div>
 
-            <div id="missed-list" class="space-y-2.5">
-                <!-- JS 렌더링 -->
-            </div>
+            <div id="missed-list" class="space-y-2.5"></div>
         </div>
 
     </main>
 
-    <!-- 미니 플레이어 (리더 닫은 뒤에도 재생 중이면 하단에 표시) -->
+    <!-- 미니 플레이어 -->
     <div id="mini-player" class="hidden fixed bottom-[62px] w-full max-w-md z-30 px-3 pb-2">
         <div class="bg-slate-900 text-white rounded-2xl px-3.5 py-2.5 shadow-lg flex items-center justify-between gap-2">
             <button onclick="openPlayingDateReader()" class="min-w-0 text-left flex-1">
@@ -250,7 +240,6 @@
 
     <!-- 성경 본문 읽기 + 하단 고정 오디오 플레이어 전체화면 모달 -->
     <div id="bible-reader-modal" class="hidden fixed inset-0 z-50 bg-white flex flex-col max-w-md mx-auto shadow-2xl">
-        <!-- 리더 상단 헤더 -->
         <div class="shrink-0 border-b border-slate-200 bg-white/95 backdrop-blur-md px-3.5 py-2.5 flex items-center justify-between gap-2">
             <div class="min-w-0">
                 <p id="reader-date-label" class="text-[11px] font-bold text-indigo-600">1월 1일 (금) · 1일차</p>
@@ -265,24 +254,14 @@
             </div>
         </div>
 
-        <!-- 장별 빠른 이동 칩 -->
-        <div id="reader-chapter-nav" class="shrink-0 border-b border-slate-100 bg-slate-50 px-3 py-2 flex gap-1.5 overflow-x-auto no-scrollbar">
-            <!-- JS 렌더링 -->
-        </div>
+        <div id="reader-chapter-nav" class="shrink-0 border-b border-slate-100 bg-slate-50 px-3 py-2 flex gap-1.5 overflow-x-auto no-scrollbar"></div>
+        <div id="reader-body" class="flex-1 overflow-y-auto px-4 py-5 space-y-8 bg-[#FFFDF9]"></div>
 
-        <!-- 본문 스크롤 영역 -->
-        <div id="reader-body" class="flex-1 overflow-y-auto px-4 py-5 space-y-8 bg-[#FFFDF9]">
-            <!-- JS 렌더링 -->
-        </div>
-
-        <!-- 하단 고정 오디오 플레이어 -->
         <div id="reader-audio-panel" class="shrink-0 border-t border-slate-200 bg-white px-4 pt-2.5 pb-4 shadow-[0_-4px_20px_rgba(15,23,42,0.06)] space-y-2">
-            <!-- 준비 중 메시지 (음원 파일 없을 때 표시) -->
             <p id="reader-audio-error" class="hidden text-center text-xs font-semibold text-amber-700 bg-amber-50 border border-amber-200 rounded-xl py-2 px-3">
                 이 날짜의 음원은 아직 준비 중입니다. (본문은 읽으실 수 있어요!)
             </p>
 
-            <!-- 진행 바 -->
             <div id="reader-audio-controls" class="space-y-2">
                 <div class="flex items-center gap-2.5">
                     <span id="audio-cur-time" class="text-[11px] font-semibold text-slate-500 w-10 text-right tabular-nums">0:00</span>
@@ -290,27 +269,17 @@
                     <span id="audio-dur-time" class="text-[11px] font-semibold text-slate-500 w-10 tabular-nums">0:00</span>
                 </div>
 
-                <!-- 컨트롤 버튼 -->
                 <div class="flex items-center justify-between px-1">
-                    <!-- 배속 버튼 -->
                     <button id="audio-speed-btn" onclick="cyclePlaybackSpeed()" class="w-12 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 transition">1.0x</button>
-
-                    <!-- 15초 뒤로 -->
                     <button onclick="seekRelative(-15)" class="w-11 h-11 rounded-full bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 flex flex-col items-center justify-center transition" aria-label="15초 뒤로">
                         <span class="text-[11px] font-bold leading-none">↺15</span>
                     </button>
-
-                    <!-- 큰 재생/일시정지 버튼 -->
                     <button id="reader-play-btn" onclick="togglePlayPause()" class="w-14 h-14 rounded-full bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white shadow-md shadow-indigo-200 flex items-center justify-center transition" aria-label="재생 또는 일시정지">
                         <svg id="reader-play-icon" class="w-7 h-7" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
                     </button>
-
-                    <!-- 15초 앞으로 -->
                     <button onclick="seekRelative(15)" class="w-11 h-11 rounded-full bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 flex flex-col items-center justify-center transition" aria-label="15초 앞으로">
                         <span class="text-[11px] font-bold leading-none">15↻</span>
                     </button>
-
-                    <!-- 빠른 완료 체크 -->
                     <button id="reader-complete-btn" onclick="toggleCurrentComplete()" class="w-12 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 flex items-center justify-center transition" aria-label="완료 체크">
                         완료
                     </button>
@@ -319,7 +288,7 @@
         </div>
     </div>
 
-    <!-- 커스텀 모달 / 메시지 박스 (alert 대신 사용) -->
+    <!-- 커스텀 모달 -->
     <div id="custom-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-4 text-center">
             <div id="modal-icon" class="w-12 h-12 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto">
@@ -339,7 +308,6 @@
     </div>
 
     <script>
-        // 기본 설정 및 상태
         const R2_BASE_URL = 'https://pub-aa182c84b5404e558b3bd612baf31b25.r2.dev';
         const STORAGE_KEY = 'mcheyne_completed_dates_v1';
         const READER_FONT_KEY = 'bible_reader_font_size_v1';
@@ -353,9 +321,8 @@
         const realTodayStr = formatDate(new Date());
         let currentDateStr = realTodayStr;
         let calYear = 2027;
-        let calMonth = 0; // 0 = 1월
+        let calMonth = 0;
 
-        // 오디오 상태
         let audioEl = null;
         let audioLoadedDate = null;
         let audioHasError = false;
@@ -432,11 +399,11 @@
             return `${d.getMonth() + 1}월 ${d.getDate()}일 (${getDayOfWeekKor(dateStr)})`;
         }
 
-        // 1·2·3회독 모두 day1.mp3 ~ day104.mp3 재사용
+        // schedule.json의 audio 필드(day1.mp3 ~ day312.mp3) 사용
         function getAudioUrl(item) {
             if (!item) return '';
-            const cycleDay = ((item.day - 1) % 104) + 1;
-            return `${R2_BASE_URL}/day${cycleDay}.mp3`;
+            const filename = item.audio || `day${item.day}.mp3`;
+            return `${R2_BASE_URL}/${filename}`;
         }
 
         function formatTime(sec) {
@@ -621,8 +588,29 @@
             document.getElementById('mini-player').classList.add('hidden');
         }
 
-        function loadSchedule() {
-            scheduleData = buildFullFallbackSchedule();
+        async function loadSchedule() {
+            try {
+                const res = await fetch('./schedule.json', { cache: 'no-store' });
+                if (res.ok) {
+                    const json = await res.json();
+                    const rows = Array.isArray(json) ? json : (json.schedule || json.days || []);
+                    if (rows.length > 0) {
+                        scheduleData = rows.map((row, i) => ({
+                            date: row.date,
+                            day: Number(row.day || i + 1),
+                            round: Number(row.round || 1),
+                            audio: row.audio || `day${Number(row.day || i + 1)}.mp3`,
+                            title: row.title || row.reading || ''
+                        })).filter(r => r.date && r.title);
+                    }
+                }
+            } catch (e) {
+                console.warn('schedule.json 로드 실패, 내장 일정 사용:', e);
+            }
+
+            if (!scheduleData.length) {
+                scheduleData = buildFullFallbackSchedule();
+            }
 
             const urlParams = new URLSearchParams(window.location.search);
             const paramDate = urlParams.get('date');
@@ -638,125 +626,28 @@
 
         function buildFullFallbackSchedule() {
             const baseReadings = [
-                "베드로전서 1-5장, 마가복음 1-7장",
-                "마가복음 8-16장, 베드로후서 1-3장",
-                "빌립보서 1-4장, 데살로니가전서 1-5장, 데살로니가후서 1-2장",
-                "데살로니가후서 3장, 디모데전서 1-6장, 디모데후서 1-4장",
-                "전도서 1-11장",
-                "전도서 12장, 시편 37-39장, 시편 41장, 욥기 1-3장, 시편 49장, 시편 73장, 시편 88장",
-                "욥기 4-14장",
-                "욥기 15-26장",
-                "에베소서 1-6장, 욥기 27-31장",
-                "욥기 32-42장",
-                "창세기 1-2장, 시편 1장, 시편 8장, 시편 19장, 시편 104장, 시편 148장, 창세기 3장, 시편 14장, 창세기 4장",
-                "창세기 5장, 시편 10장, 창세기 6-7장, 시편 29장, 창세기 8-9장, 시편 9장, 시편 32-33장, 시편 65장",
-                "요한복음 1-11장",
-                "요한복음 12-21장, 시편 22장, 시편 69장",
-                "시편 2장, 창세기 10-19장",
-                "창세기 20장, 로마서 1-11장",
-                "갈라디아서 1-6장, 창세기 21-25장",
-                "창세기 26-27장, 로마서 12-16장, 시편 15장, 시편 131장, 시편 67장, 시편 86장",
-                "창세기 28-38장",
-                "창세기 39-50장",
-                "출애굽기 1-11장",
-                "출애굽기 12-15장, 시편 114장, 시편 136장, 시편 77장, 출애굽기 16-18장, 시편 105장, 시편 78장",
-                "출애굽기 19-24장, 시편 99장, 출애굽기 25-29장",
-                "출애굽기 30-34장, 시편 97장, 출애굽기 35-40장",
-                "히브리서 1-5장, 시편 95장, 시편 110장, 히브리서 6-9장",
-                "히브리서 10-13장, 야고보서 1-5장, 시편 117장, 시편 119장",
-                "골로새서 1-4장, 레위기 1-5장, 시편 20장, 레위기 6장",
-                "레위기 7-9장, 시편 50장, 레위기 10-16장, 시편 103장",
-                "요한일서 1-5장, 레위기 17-21장",
-                "레위기 22-25장, 빌레몬서 1장, 레위기 26-27장, 요한이서 1장, 요한삼서 1장, 잠언 31장",
-                "민수기 1-4장, 고린도전서 1-6장, 민수기 5-6장",
-                "민수기 7-17장, 유다서 1장",
-                "민수기 18-24장, 고린도전서 7-10장",
-                "민수기 25-36장",
-                "시편 81장, 고린도후서 1-10장",
-                "고린도후서 11-13장, 시편 68장, 시편 107장, 고린도전서 11-16장",
-                "시편 90장, 신명기 1-3장, 잠언 1-4장, 신명기 4-6장",
-                "잠언 5-7장, 신명기 7-11장, 잠언 8-10장, 시편 91장",
-                "신명기 12-16장, 잠언 11-13장, 신명기 17-19장",
-                "신명기 20-22장, 잠언 14-15장, 신명기 23-26장, 잠언 16-18장",
-                "신명기 27-30장, 잠언 19-24장, 신명기 31장",
-                "신명기 32장, 잠언 25-30장, 신명기 33-34장, 시편 111-112장, 시편 116장",
-                "여호수아 1-12장",
-                "여호수아 13-24장",
-                "사사기 1-11장",
-                "사사기 12-16장, 시편 106장, 사사기 17-21장",
-                "룻기 1-4장, 사무엘상 1-2장, 시편 113장, 사무엘상 3-6장",
-                "사무엘상 7-16장, 시편 23장",
-                "역대상 1-2장, 마태복음 1-9장",
-                "마태복음 10-20장",
-                "시편 118장, 마태복음 21-28장, 역대상 3-5장",
-                "역대상 6-9장, 시편 139장, 사무엘상 17-19장, 시편 59장, 사무엘상 20장, 시편 11장, 시편 141장",
-                "사무엘상 21장, 시편 56장, 시편 34장, 시편 27장, 사무엘상 22장, 시편 142장, 시편 52장, 시편 58장, 시편 12장, 사무엘상 23장, 시편 54장, 시편 70장",
-                "사무엘상 24장, 시편 57장, 시편 31장, 시편 26장, 시편 40장, 사무엘상 25장, 시편 53장, 사무엘상 26장, 시편 7장, 시편 17장, 시편 35-36장",
-                "사무엘상 27-30장, 시편 6장, 시편 13장, 사무엘상 31장, 시편 28장, 사무엘하 1장, 역대상 10장, 사무엘하 2장",
-                "사무엘하 3-5장, 역대상 11-15장, 사무엘하 6장, 역대상 16장, 시편 98장, 시편 16장",
-                "시편 24장, 사무엘하 7장, 역대상 17장, 시편 89장, 시편 132장, 시편 101장, 시편 96장, 사무엘하 8-10장, 역대상 18장",
-                "역대상 19-20장, 시편 60장, 시편 21장, 시편 66장, 사무엘하 11-12장, 시편 51장, 시편 25장, 역대상 21-22장",
-                "사무엘하 13-14장, 시편 62장, 시편 64장, 사무엘하 15장, 시편 3장, 사무엘하 16장, 시편 63장, 시편 55장, 시편 109장, 사무엘하 17장",
-                "시편 4장, 사무엘하 18장, 시편 143장, 사무엘하 19장, 시편 5장, 시편 61장, 시편 71장, 사무엘하 20-22장, 시편 18장",
-                "사무엘하 23-24장, 시편 30장, 시편 144장, 시편 140장, 시편 138장, 역대상 23-27장",
-                "역대상 28-29장, 시편 145장, 열왕기상 1-3장, 시편 72장, 열왕기상 4-8장",
-                "시편 93장, 아가 1-8장, 역대하 1-2장",
-                "역대하 3-9장, 열왕기상 9-10장, 시편 45장, 열왕기상 11장",
-                "열왕기상 12장, 역대하 10-11장, 열왕기상 13-14장, 역대하 12-13장, 열왕기상 15장, 역대하 14-16장",
-                "열왕기상 16-21장, 역대하 17장, 열왕기상 22장, 역대하 18-20장, 시편 83장",
-                "열왕기하 1-8장, 역대하 21-22장, 열왕기하 9장",
-                "열왕기하 10-11장, 역대하 23장, 열왕기하 12장, 역대하 24장, 열왕기하 13-14장, 역대하 25장, 요나 1-4장",
-                "역대하 26장, 열왕기하 15장, 아모스 1-5장, 시편 82장, 아모스 6-9장",
-                "호세아 1-3장, 이사야 1-6장, 미가 1-4장",
-                "역대하 27-28장, 열왕기하 16장, 이사야 7-8장, 미가 5-7장, 시편 46장, 이사야 9-11장",
-                "이사야 12장, 호세아 4-14장, 열왕기하 17장",
-                "역대하 29-31장, 열왕기하 18장, 시편 42-44장, 시편 80장, 이사야 13-14장",
-                "이사야 15-23장, 시편 47장, 시편 75장",
-                "역대하 32장, 이사야 24-34장",
-                "이사야 35-36장, 열왕기하 19장, 이사야 37장, 시편 48장, 시편 76장, 시편 115장, 이사야 38-39장, 열왕기하 20-21장, 역대하 33장",
-                "스바냐 1-3장, 예레미야 1-6장, 나훔 1장",
-                "나훔 2-3장, 역대하 34장, 열왕기하 22-23장, 역대하 35장, 하박국 1-3장, 시편 94장",
-                "예레미야 22장, 예레미야 26장, 예레미야 7-15장",
-                "예레미야 16-20장, 예레미야 23장, 예레미야 25장, 예레미야 45장, 예레미야 36장, 예레미야 35장, 열왕기하 24장",
-                "예레미야 24장, 예레미야 29장, 다니엘 1-4장, 예레미야 27-28장, 에스겔 1-3장",
-                "에스겔 4-15장",
-                "에스겔 16-24장, 예레미야 21장, 예레미야 34장, 예레미야 37장",
-                "에스겔 25-32장, 예레미야 30-33장, 예레미야 38장",
-                "예레미야 39장, 열왕기하 25장, 시편 74장, 시편 79장, 오바댜 1장, 시편 137장, 예레미야 40-44장",
-                "예레미야 46-52장, 예레미야애가 1-5장",
-                "다니엘 7-8장, 요한계시록 1-10장",
-                "요한계시록 11-22장",
-                "에스겔 33-42장",
-                "에스겔 43-48장, 다니엘 5-6장, 다니엘 9장, 시편 102장, 역대하 36장",
-                "이사야 40-45장, 에스라 1장, 시편 126장, 이사야 46-48장",
-                "이사야 49-55장, 시편 84장, 에스라 2장, 시편 122장, 에스라 3장, 시편 85장",
-                "에스라 4장, 시편 124장, 시편 146장, 학개 1장, 시편 127장, 학개 2장, 스가랴 1-5장",
-                "스가랴 6장, 시편 121장, 에스라 5장, 스가랴 7-8장, 시편 128장, 에스라 6장, 시편 147장, 시편 87장, 시편 100장, 시편 134장, 시편 92장",
-                "시편 120장, 에스더 1-4장, 시편 129장, 에스더 5-10장",
-                "시편 125장, 이사야 56-59장, 시편 130장, 이사야 60-66장",
-                "에스라 7-10장, 시편 133장, 느헤미야 1-2장, 시편 123장, 느헤미야 3-5장",
-                "느헤미야 6장, 시편 108장, 느헤미야 7-13장, 시편 135장, 시편 149-150장",
-                "다니엘 10-12장, 스가랴 9-14장, 말라기 1-3장",
-                "말라기 4장, 요엘 1-3장, 누가복음 1-9장",
-                "누가복음 10-20장",
-                "누가복음 21-24장, 사도행전 1-8장",
-                "사도행전 9-19장",
-                "사도행전 20-28장, 디도서 1-3장"
+                "베드로전서 1-5장, 마가복음 1-3장",
+                "마가복음 4-11장",
+                "마가복음 12-16장, 베드로후서 1-3장",
+                "빌립보서 1-4장, 데살로니가전서 1-4장",
+                "데살로니가전서 5장, 데살로니가후서 1-3장, 디모데전서 1-3장",
+                "디모데전서 4-6장, 디모데후서 1-4장",
+                "전도서 1-8장",
+                "전도서 9-12장, 시편 37-39편"
             ];
-
             const result = [];
-            const cursor = new Date(2027, 0, 1); // 2027-01-01
-            const end = new Date(2027, 11, 30); // 2027-12-30
+            const cursor = new Date(2027, 0, 1);
+            const end = new Date(2027, 11, 30);
             let dayNum = 1;
-
             while (cursor <= end) {
-                if (cursor.getDay() !== 0) { // 일요일 제외
+                if (cursor.getDay() !== 0) {
                     const idx = (dayNum - 1) % baseReadings.length;
-                    const round = dayNum <= 104 ? 1 : (dayNum <= 208 ? 2 : 3);
+                    const round = dayNum <= 156 ? 1 : 2;
                     result.push({
                         date: formatDate(cursor),
                         day: dayNum,
                         round,
+                        audio: `day${dayNum}.mp3`,
                         title: baseReadings[idx]
                     });
                     dayNum++;
@@ -861,10 +752,10 @@
                 sundayNotice.classList.remove('hidden');
 
                 if (isYearEnd) {
-                    roundBadge.textContent = '3회 통독중';
+                    roundBadge.textContent = '2회 통독중';
                     dayCount.textContent = '마무리/여유일';
                     noticeTitle.textContent = '마무리/여유일';
-                    noticeDesc.innerHTML = '1년 3회독 완독 감사 및 최종 정리의 날입니다.<br>밀린 진도가 있다면 오늘 채워보세요!';
+                    noticeDesc.innerHTML = '1년 2독 완독 감사 및 최종 정리의 날입니다.<br>밀린 진도가 있다면 오늘 채워보세요!';
                 } else if (isSunday) {
                     roundBadge.textContent = '주일';
                     dayCount.textContent = '밀린날 보충';
@@ -946,7 +837,6 @@
             showToast('음원 파일을 불러옵니다.');
         }
 
-        // ===== 성경 본문 리더 + 하단 고정 오디오 플레이어 =====
         function findBookKey(bookName) {
             if (!bibleData) return null;
             if (bibleData[bookName]) return bookName;
@@ -962,7 +852,7 @@
             const parts = title.split(',');
             for (const raw of parts) {
                 const part = raw.trim();
-                const m = part.match(/^([가-힣]+)\s+(\d+)(?:-(\d+))?장$/);
+                const m = part.match(/^([가-힣0-9]+)\s+(\d+)(?:-(\d+))?(?:장|편)$/);
                 if (!m) continue;
                 const book = m[1];
                 const start = Number(m[2]);
@@ -992,7 +882,6 @@
             const item = scheduleData.find(d => d.date === currentDateStr);
             if (!item) return;
 
-            // iOS Safari 재생 차단을 막기 위해 사용자 클릭 직후(await 전)에 오디오 로드 & 재생 호출
             ensureAudioForDate(item);
             if (autoPlay && !audioHasError) {
                 audioEl.play().catch(() => {
@@ -1056,7 +945,6 @@
 
                     const sectionId = `reader-ch-${chapterIdx++}`;
 
-                    // 장 빠른 이동 버튼
                     const chip = document.createElement('button');
                     chip.className = 'px-2.5 py-1 rounded-full bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 hover:border-indigo-200 whitespace-nowrap shrink-0 transition';
                     chip.textContent = `${shortName} ${ch}장`;
@@ -1066,7 +954,6 @@
                     };
                     fragNav.appendChild(chip);
 
-                    // 장 섹션
                     const section = document.createElement('section');
                     section.id = sectionId;
                     section.className = 'space-y-3 scroll-mt-4';
@@ -1118,7 +1005,6 @@
             updateMiniPlayer();
         }
 
-        // ===== 달력 / 밀린 날 / 기타 =====
         function changeCalendarMonth(offset) {
             calMonth += offset;
             if (calMonth < 0) { calMonth = 11; calYear--; }
