@@ -199,6 +199,12 @@
                         </svg>
                         <span id="btn-complete-text">오늘 진도 완료 체크하기</span>
                     </button>
+
+                    <!-- 완료 체크 시 나타나는 단톡방 공유 버튼 -->
+                    <button id="btn-share-complete" onclick="shareCompleteMessage()" class="hidden w-full py-3 px-4 rounded-2xl bg-amber-400 hover:bg-amber-500 active:scale-[0.98] text-amber-950 font-bold text-sm flex items-center justify-center gap-2 shadow-sm transition">
+                        <i data-lucide="share-2" class="w-4 h-4 shrink-0"></i>
+                        <span>단톡방에 완료 인증하기</span>
+                    </button>
                 </div>
 
                 <!-- 일요일/휴일/마무리일 안내 -->
@@ -766,7 +772,7 @@
                             <i data-lucide="bookmark" class="w-4 h-4 text-amber-600 mt-0.5 shrink-0"></i>
                             <p class="text-xs leading-relaxed">
                                 <span class="font-bold">밀린 진도 ${missed.length}일치</span>가 있어요.<br>
-                                부담 갖지 말고 <strong>${getKoreanDateLabel(firstMissed.date)}</strong>부터 이어서 들어볼까요?
+                                <strong>${getKoreanDateLabel(firstMissed.date)}</strong>부터 이어서 들어볼까요?
                             </p>
                         </div>
                         <button onclick="goToDate('${firstMissed.date}')" class="w-full py-2 bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold rounded-xl transition flex items-center justify-center gap-1.5">
@@ -842,12 +848,15 @@
             const isDone = completedSet.has(currentDateStr);
             const toggleBtn = document.getElementById('btn-toggle-complete');
             const toggleText = document.getElementById('btn-complete-text');
+            const shareBtn = document.getElementById('btn-share-complete');
             if (isDone) {
                 toggleBtn.className = 'w-full py-3.5 px-4 rounded-2xl font-semibold border-2 border-emerald-500 bg-emerald-50 text-emerald-700 flex items-center justify-center gap-2 transition active:scale-[0.98]';
                 toggleText.textContent = '완료됨 (다시 누르면 취소)';
+                if (shareBtn) shareBtn.classList.remove('hidden');
             } else {
                 toggleBtn.className = 'w-full py-3.5 px-4 rounded-2xl font-semibold border-2 border-slate-200 bg-white text-slate-700 hover:bg-slate-50 flex items-center justify-center gap-2 transition active:scale-[0.98]';
                 toggleText.textContent = '오늘 진도 완료 체크하기';
+                if (shareBtn) shareBtn.classList.add('hidden');
             }
         }
 
@@ -1166,6 +1175,40 @@
             document.execCommand('copy');
             document.body.removeChild(input);
             showToast('날짜 링크가 복사되었습니다! 카톡에 붙여넣어 보세요.');
+        }
+
+        function copyTextFallback(text) {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast('인증 문구가 복사되었습니다! 단톡방에 붙여넣어 보세요.');
+            } catch (e) {
+                showToast('복사에 실패했습니다. 다시 시도해 주세요.');
+            }
+            document.body.removeChild(textarea);
+        }
+
+        function shareCompleteMessage() {
+            const item = scheduleData.find(d => d.date === currentDateStr);
+            if (!item) return;
+
+            const dateLabel = getKoreanDateLabel(item.date).replace(' (', '(');
+            const message = `✅ ${dateLabel} ${item.day}일차 성경읽기 완료!\n(${item.title})`;
+
+            if (navigator.share) {
+                navigator.share({ text: message }).catch((err) => {
+                    if (err && err.name !== 'AbortError') {
+                        copyTextFallback(message);
+                    }
+                });
+            } else {
+                copyTextFallback(message);
+            }
         }
 
         function showHomeGuide() {
