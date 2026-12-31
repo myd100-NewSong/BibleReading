@@ -88,8 +88,7 @@
             }
             .text-rose-500 { color: #fda4af !important; }
             .text-blue-500 { color: #93c5fd !important; }
-            #calendar-grid .bg-amber-400.text-amber-950,
-            #calendar-grid .bg-amber-400 span {
+            #calendar-grid .bg-amber-400.text-amber-950 {
                 color: #451a03 !important;
             }
 
@@ -721,4 +720,640 @@
 
             const urlParams = new URLSearchParams(window.location.search);
             const paramDate = urlParams.get('date');
-            if (paramDate && /^\d{4}-\d{2}-\d{2}$/.test
+            if (paramDate && /^\d{4}-\d{2}-\d{2}$/.test(paramDate)) {
+                currentDateStr = paramDate;
+            } else if (scheduleData.length > 0 && realTodayStr < scheduleData[0].date) {
+                currentDateStr = scheduleData[0].date;
+            }
+
+            syncCalendarToDate(currentDateStr);
+            renderAll();
+        }
+
+        function buildFullFallbackSchedule() {
+            const baseReadings = [
+                "베드로전서 1-5장, 마가복음 1-3장",
+                "마가복음 4-11장",
+                "마가복음 12-16장, 베드로후서 1-3장",
+                "빌립보서 1-4장, 데살로니가전서 1-4장",
+                "데살로니가전서 5장, 데살로니가후서 1-3장, 디모데전서 1-3장",
+                "디모데전서 4-6장, 디모데후서 1-4장",
+                "전도서 1-8장",
+                "전도서 9-12장, 시편 37-39편"
+            ];
+            const result = [];
+            const cursor = new Date(2027, 0, 1);
+            const end = new Date(2027, 11, 30);
+            let dayNum = 1;
+            while (cursor <= end) {
+                if (cursor.getDay() !== 0) {
+                    const idx = (dayNum - 1) % baseReadings.length;
+                    const round = dayNum <= 156 ? 1 : 2;
+                    result.push({
+                        date: formatDate(cursor),
+                        day: dayNum,
+                        round,
+                        audio: `day${dayNum}.mp3`,
+                        title: baseReadings[idx]
+                    });
+                    dayNum++;
+                }
+                cursor.setDate(cursor.getDate() + 1);
+            }
+            return result;
+        }
+
+        function getMissedItems() {
+            return scheduleData.filter(item => item.date < realTodayStr && !completedSet.has(item.date));
+        }
+
+        function renderAll() {
+            renderSmartBanner();
+            renderDayCard();
+            renderMissedTab();
+            renderCalendar();
+            updateReaderCompleteBtn();
+            lucide.createIcons();
+        }
+
+        function renderSmartBanner() {
+            const banner = document.getElementById('smart-banner');
+            const calStatus = document.getElementById('calendar-progress-status');
+
+            const missed = getMissedItems();
+            const navBadge = document.getElementById('nav-missed-badge');
+            if (missed.length > 0) {
+                navBadge.textContent = missed.length;
+                navBadge.classList.remove('hidden');
+
+                const firstMissed = missed[0];
+                banner.className = 'rounded-2xl p-4 shadow-sm border bg-amber-50 border-amber-200 text-amber-950';
+                banner.innerHTML = `
+                    <div class="space-y-3">
+                        <div class="flex items-start gap-2.5">
+                            <i data-lucide="bookmark" class="w-5 h-5 text-amber-600 mt-0.5 shrink-0"></i>
+                            <p class="text-sm leading-relaxed">
+                                <span class="font-bold">밀린 진도 ${missed.length}일치</span>가 있어요.<br>
+                                <strong>${getKoreanDateLabel(firstMissed.date)}</strong>부터 이어서 들어볼까요?
+                            </p>
+                        </div>
+                        <button onclick="goToDate('${firstMissed.date}')" class="w-full py-3 bg-amber-500 hover:bg-amber-600 text-white text-sm font-bold rounded-xl transition flex items-center justify-center gap-1.5">
+                            <span>${firstMissed.day}일차(${firstMissed.date.slice(5)}) 바로 보기</span>
+                            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                `;
+                if (calStatus) {
+                    calStatus.className = 'rounded-2xl p-3.5 border bg-amber-50 border-amber-200 text-amber-900 flex items-center justify-center gap-2 text-sm font-bold';
+                    calStatus.innerHTML = `<i data-lucide="bookmark" class="w-4 h-4 shrink-0 text-amber-600"></i><span>밀린 진도 ${missed.length}일치가 있어요</span>`;
+                }
+            } else {
+                navBadge.classList.add('hidden');
+                banner.className = 'rounded-2xl p-4 shadow-sm border bg-emerald-50 border-emerald-200 text-emerald-950';
+                banner.innerHTML = `
+                    <div class="text-center">
+                        <p class="text-base font-bold text-emerald-900 leading-snug break-keep">
+                            “주의 말씀은 내 발에 등이요<br>내 길에 빛이니이다”
+                        </p>
+                    </div>
+                `;
+                if (calStatus) {
+                    calStatus.className = 'rounded-2xl p-3.5 border bg-emerald-50 border-emerald-200 text-emerald-800 flex items-center justify-center gap-2 text-sm font-bold';
+                    calStatus.innerHTML = `<i data-lucide="check-circle-2" class="w-4 h-4 shrink-0 text-emerald-600"></i><span>밀린 진도가 없어요</span>`;
+                }
+            }
+        }
+
+        function renderDayCard() {
+            const item = scheduleData.find(d => d.date === currentDateStr);
+            const isSunday = parseDate(currentDateStr).getDay() === 0;
+            const isYearEnd = currentDateStr === '2027-12-31';
+
+            document.getElementById('card-date-title').textContent = getKoreanDateLabel(currentDateStr);
+
+            const readingArea = document.getElementById('card-reading-area');
+            const actionsArea = document.getElementById('card-actions');
+            const sundayNotice = document.getElementById('card-sunday-notice');
+            const roundBadge = document.getElementById('card-round-badge');
+            const dayCount = document.getElementById('card-day-count');
+            const noticeTitle = document.getElementById('notice-title');
+            const noticeDesc = document.getElementById('notice-desc');
+
+            if (!item) {
+                readingArea.classList.add('hidden');
+                actionsArea.classList.add('hidden');
+                sundayNotice.classList.remove('hidden');
+
+                if (isYearEnd) {
+                    roundBadge.textContent = '2회 통독중';
+                    dayCount.textContent = '마무리/여유일';
+                    noticeTitle.textContent = '마무리/여유일';
+                    noticeDesc.innerHTML = '1년 2독 완독 감사 및 최종 정리의 날입니다.<br>밀린 진도가 있다면 오늘 채워보세요!';
+                } else if (isSunday) {
+                    roundBadge.textContent = '주일';
+                    dayCount.textContent = '밀린날 보충';
+                    noticeTitle.textContent = '주일 (밀린날 보충)';
+                    noticeDesc.innerHTML = '새로운 음원이 없는 날입니다.<br>놓친 진도가 있다면 편하게 채워보세요!';
+                } else {
+                    roundBadge.textContent = '일정 없음';
+                    dayCount.textContent = '휴식일';
+                    noticeTitle.textContent = '성경읽기 일정이 없는 날입니다';
+                    noticeDesc.innerHTML = '2027년 1월 1일부터 12월 30일까지<br>전체 읽기표가 제공됩니다.';
+                }
+                return;
+            }
+
+            readingArea.classList.remove('hidden');
+            actionsArea.classList.remove('hidden');
+            sundayNotice.classList.add('hidden');
+
+            roundBadge.textContent = `${item.round || 1}회 통독중`;
+            dayCount.textContent = `${item.day}일차`;
+            const readingTitleEl = document.getElementById('card-reading-title');
+            const parts = item.title.split(',').map(s => s.trim()).filter(Boolean);
+            readingTitleEl.innerHTML = parts
+                .map((p, idx) => `<span class="inline-block break-keep max-w-full">${p}${idx < parts.length - 1 ? '<span class="text-slate-400 font-normal">,</span>' : ''}</span>`)
+                .join('');
+
+            const isDone = completedSet.has(currentDateStr);
+            const toggleBtn = document.getElementById('btn-toggle-complete');
+            const toggleText = document.getElementById('btn-complete-text');
+            const shareBtn = document.getElementById('btn-share-complete');
+            if (isDone) {
+                toggleBtn.className = 'w-full py-4 px-4 rounded-2xl text-base font-bold border-2 border-emerald-500 bg-emerald-50 text-emerald-700 flex items-center justify-center gap-2 transition active:scale-[0.98]';
+                toggleText.textContent = '완료됨 (다시 누르면 취소)';
+                if (shareBtn) shareBtn.classList.remove('hidden');
+            } else {
+                toggleBtn.className = 'w-full py-4 px-4 rounded-2xl text-base font-bold border-2 border-slate-200 bg-white text-slate-700 hover:bg-slate-50 flex items-center justify-center gap-2 transition active:scale-[0.98]';
+                toggleText.textContent = '오늘 진도 완료 체크하기';
+                if (shareBtn) shareBtn.classList.add('hidden');
+            }
+        }
+
+        function updateReaderCompleteBtn() {
+            const btn = document.getElementById('reader-complete-btn');
+            if (!btn) return;
+            if (completedSet.has(currentDateStr)) {
+                btn.className = 'w-12 h-9 rounded-xl bg-emerald-500 text-white text-xs font-bold flex items-center justify-center transition';
+                btn.textContent = '완료됨';
+            } else {
+                btn.className = 'w-12 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 flex items-center justify-center transition';
+                btn.textContent = '완료';
+            }
+        }
+
+        function moveDay(offset) {
+            const d = parseDate(currentDateStr);
+            d.setDate(d.getDate() + offset);
+            currentDateStr = formatDate(d);
+            syncCalendarToDate(currentDateStr);
+            renderAll();
+        }
+
+        function goToDate(dateStr) {
+            currentDateStr = dateStr;
+            syncCalendarToDate(dateStr);
+            switchTab('today');
+            renderAll();
+        }
+
+        function toggleCurrentComplete() {
+            if (completedSet.has(currentDateStr)) {
+                completedSet.delete(currentDateStr);
+                showToast('완료 체크가 취소되었습니다.');
+            } else {
+                completedSet.add(currentDateStr);
+                showToast('참 잘하셨습니다! 완독으로 기록되었습니다.');
+            }
+            saveProgress();
+            renderAll();
+        }
+
+        function findBookKey(bookName) {
+            if (!bibleData) return null;
+            if (bibleData[bookName]) return bookName;
+            const aliases = BOOK_ALIASES[bookName] || [];
+            for (const alias of aliases) {
+                if (bibleData[alias]) return alias;
+            }
+            return null;
+        }
+
+        function parseReadingRange(title) {
+            const ranges = [];
+            const parts = title.split(',');
+            for (const raw of parts) {
+                const part = raw.trim();
+                const m = part.match(/^([가-힣0-9]+)\s+(\d+)(?:-(\d+))?(?:장|편)$/);
+                if (!m) continue;
+                const book = m[1];
+                const start = Number(m[2]);
+                const end = m[3] ? Number(m[3]) : start;
+                ranges.push({ book, start, end });
+            }
+            return ranges;
+        }
+
+        function applyReaderFontSize() {
+            const body = document.getElementById('reader-body');
+            body.querySelectorAll('.bible-verse-text').forEach(el => {
+                el.style.fontSize = `${readerFontSize}px`;
+            });
+        }
+
+        function changeReaderFontSize(delta) {
+            readerFontSize = Math.min(30, Math.max(15, readerFontSize + delta));
+            try {
+                localStorage.setItem(READER_FONT_KEY, String(readerFontSize));
+            } catch (e) {}
+            applyReaderFontSize();
+            showToast(`글씨 크기: ${readerFontSize}px`);
+        }
+
+        async function openBibleReader(autoPlay = false) {
+            const item = scheduleData.find(d => d.date === currentDateStr);
+            if (!item) return;
+
+            ensureAudioForDate(item);
+            if (autoPlay && !audioHasError) {
+                audioEl.play().catch(() => {
+                    showToast('아래 ▶ 버튼을 눌러 재생해 주세요.');
+                });
+            }
+
+            const modal = document.getElementById('bible-reader-modal');
+            const body = document.getElementById('reader-body');
+            const nav = document.getElementById('reader-chapter-nav');
+
+            document.getElementById('reader-date-label').textContent = `${getKoreanDateLabel(item.date)} · ${item.day}일차`;
+            document.getElementById('reader-title-label').textContent = item.title;
+            updateReaderCompleteBtn();
+
+            modal.classList.remove('hidden');
+            document.body.classList.add('overflow-hidden');
+            document.getElementById('mini-player').classList.add('hidden');
+            lucide.createIcons();
+
+            if (!bibleData) {
+                nav.innerHTML = '';
+                body.innerHTML = `
+                    <div class="py-16 text-center text-sm text-slate-500 space-y-2">
+                        <p class="font-bold text-slate-700">성경 본문을 불러오는 중입니다...</p>
+                        <p class="text-xs">처음 한 번만 불러오면 다음부터는 바로 열립니다.</p>
+                    </div>
+                `;
+                try {
+                    const res = await fetch('./bible.json');
+                    if (!res.ok) throw new Error('bible.json을 찾을 수 없습니다.');
+                    bibleData = await res.json();
+                } catch (e) {
+                    body.innerHTML = `
+                        <div class="bg-amber-50 border border-amber-200 rounded-2xl p-5 text-center space-y-2">
+                            <p class="font-bold text-amber-900 text-sm">성경 본문 파일(bible.json)을 불러오지 못했습니다</p>
+                            <p class="text-xs text-amber-800 leading-relaxed">
+                                index.html과 같은 위치에 <strong>bible.json</strong> 파일이 있는지 확인해 주세요.<br>
+                                (음원은 아래 플레이어로 바로 들으실 수 있습니다!)
+                            </p>
+                        </div>
+                    `;
+                    return;
+                }
+            }
+
+            const ranges = parseReadingRange(item.title);
+            const fragNav = document.createDocumentFragment();
+            const fragBody = document.createDocumentFragment();
+            let chapterIdx = 0;
+
+            for (const r of ranges) {
+                const key = findBookKey(r.book);
+                if (!key) continue;
+                const bookObj = bibleData[key];
+                const shortName = BOOK_SHORT_NAMES[r.book] || r.book;
+
+                for (let ch = r.start; ch <= r.end; ch++) {
+                    const chObj = bookObj[String(ch)];
+                    if (!chObj) continue;
+
+                    const sectionId = `reader-ch-${chapterIdx++}`;
+
+                    const chip = document.createElement('button');
+                    chip.className = 'px-2.5 py-1 rounded-full bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 hover:border-indigo-200 whitespace-nowrap shrink-0 transition';
+                    chip.textContent = `${shortName} ${ch}장`;
+                    chip.onclick = () => {
+                        const target = document.getElementById(sectionId);
+                        if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    };
+                    fragNav.appendChild(chip);
+
+                    const section = document.createElement('section');
+                    section.id = sectionId;
+                    section.className = 'space-y-3 scroll-mt-4';
+
+                    const heading = document.createElement('h3');
+                    heading.className = 'text-lg font-bold text-indigo-800 pb-2 border-b-2 border-indigo-100';
+                    heading.textContent = `${r.book} ${ch}장`;
+                    section.appendChild(heading);
+
+                    const versesWrap = document.createElement('div');
+                    versesWrap.className = 'space-y-2.5';
+
+                    const verseNums = Object.keys(chObj).sort((a, b) => Number(a) - Number(b));
+                    for (const vNum of verseNums) {
+                        const p = document.createElement('p');
+                        p.className = 'bible-verse-text text-slate-800 leading-[1.85] break-keep';
+                        p.style.fontSize = `${readerFontSize}px`;
+
+                        const numSpan = document.createElement('span');
+                        numSpan.className = 'inline-block text-indigo-600 font-bold mr-1.5 text-[0.75em] align-baseline';
+                        numSpan.textContent = vNum;
+
+                        p.appendChild(numSpan);
+                        p.appendChild(document.createTextNode(chObj[vNum]));
+                        versesWrap.appendChild(p);
+                    }
+
+                    section.appendChild(versesWrap);
+                    fragBody.appendChild(section);
+                }
+            }
+
+            nav.innerHTML = '';
+            body.innerHTML = '';
+
+            if (chapterIdx === 0) {
+                body.innerHTML = `<p class="text-center text-sm text-slate-500 py-10">해당 범위의 본문을 찾지 못했습니다.</p>`;
+                return;
+            }
+
+            nav.appendChild(fragNav);
+            body.appendChild(fragBody);
+            body.scrollTop = 0;
+        }
+
+        function closeBibleReader() {
+            document.getElementById('bible-reader-modal').classList.add('hidden');
+            document.body.classList.remove('overflow-hidden');
+            updateMiniPlayer();
+        }
+
+        function changeCalendarMonth(offset) {
+            calMonth += offset;
+            if (calMonth < 0) { calMonth = 11; calYear--; }
+            if (calMonth > 11) { calMonth = 0; calYear++; }
+            renderCalendar();
+        }
+
+        function renderCalendar() {
+            document.getElementById('calendar-month-title').textContent = `${calYear}년 ${calMonth + 1}월`;
+            const grid = document.getElementById('calendar-grid');
+            grid.innerHTML = '';
+
+            const firstDay = new Date(calYear, calMonth, 1).getDay();
+            const lastDate = new Date(calYear, calMonth + 1, 0).getDate();
+
+            for (let i = 0; i < firstDay; i++) {
+                grid.innerHTML += `<div></div>`;
+            }
+
+            for (let day = 1; day <= lastDate; day++) {
+                const dateStr = `${calYear}-${String(calMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                const item = scheduleData.find(d => d.date === dateStr);
+                const isDone = completedSet.has(dateStr);
+                const isToday = dateStr === realTodayStr;
+                const isPast = dateStr < realTodayStr;
+
+                let cellClass = 'w-9 h-9 mx-auto rounded-full flex items-center justify-center text-xs font-semibold transition cursor-pointer ';
+
+                if (item && isDone) {
+                    cellClass += 'bg-emerald-500 text-white shadow-sm';
+                } else if (item && isPast && !isDone) {
+                    cellClass += 'bg-amber-400 text-amber-950';
+                } else if (!item) {
+                    cellClass += 'text-slate-300 bg-slate-50';
+                } else {
+                    cellClass += 'bg-slate-100 text-slate-700 hover:bg-slate-200';
+                }
+
+                if (isToday) {
+                    cellClass += ' ring-2 ring-indigo-600 ring-offset-2';
+                }
+
+                const btn = document.createElement('button');
+                btn.className = cellClass;
+                btn.textContent = day;
+                btn.onclick = () => goToDate(dateStr);
+                grid.appendChild(btn);
+            }
+        }
+
+        function renderMissedTab() {
+            const missed = getMissedItems();
+            document.getElementById('missed-count-pill').textContent = `${missed.length}일`;
+            const list = document.getElementById('missed-list');
+            list.innerHTML = '';
+
+            if (missed.length === 0) {
+                list.innerHTML = `
+                    <div class="bg-white rounded-2xl border border-slate-200 p-8 text-center">
+                        <div class="w-12 h-12 rounded-full bg-emerald-50 text-emerald-500 flex items-center justify-center mx-auto mb-3">
+                            <i data-lucide="check-check" class="w-6 h-6"></i>
+                        </div>
+                        <p class="font-bold text-slate-800 text-sm">놓친 진도가 없습니다!</p>
+                        <p class="text-xs text-slate-500 mt-1">지금처럼 꾸준히 이어가 보세요.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            missed.forEach(item => {
+                const el = document.createElement('div');
+                el.className = 'bg-white rounded-2xl border border-slate-200 p-3.5 flex items-center justify-between shadow-sm';
+                el.innerHTML = `
+                    <div>
+                        <p class="text-[11px] font-bold text-amber-600">${getKoreanDateLabel(item.date)} · ${item.day}일차</p>
+                        <p class="text-sm font-bold text-slate-800 mt-0.5">${item.title}</p>
+                    </div>
+                    <button onclick="goToDate('${item.date}')" class="px-3 py-1.5 bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-bold rounded-xl transition shrink-0">
+                        보러가기
+                    </button>
+                `;
+                list.appendChild(el);
+            });
+        }
+
+        function switchTab(tab) {
+            ['today', 'calendar', 'missed'].forEach(t => {
+                document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
+                const btn = document.getElementById(`tab-${t}`);
+                if (t === tab) {
+                    btn.classList.add('text-indigo-600');
+                    btn.classList.remove('text-slate-400');
+                } else {
+                    btn.classList.remove('text-indigo-600');
+                    btn.classList.add('text-slate-400');
+                }
+            });
+        }
+
+        function copyShareLink() {
+            const url = `${window.location.origin}${window.location.pathname}?date=${currentDateStr}`;
+            const input = document.createElement('input');
+            input.value = url;
+            document.body.appendChild(input);
+            input.select();
+            document.execCommand('copy');
+            document.body.removeChild(input);
+            showToast('날짜 링크가 복사되었습니다! 카톡에 붙여넣어 보세요.');
+        }
+
+        function copyTextFallback(text) {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast('인증 문구가 복사되었습니다! 단톡방에 붙여넣어 보세요.');
+            } catch (e) {
+                showToast('복사에 실패했습니다. 다시 시도해 주세요.');
+            }
+            document.body.removeChild(textarea);
+        }
+
+        const TRANSFER_PREFIX = 'EP27:';
+
+        function encodeProgressCode() {
+            const dates = [...completedSet].filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort();
+            const joined = dates.join(',');
+            const bytes = new TextEncoder().encode(joined);
+            let bin = '';
+            bytes.forEach(b => { bin += String.fromCharCode(b); });
+            return TRANSFER_PREFIX + btoa(bin);
+        }
+
+        function decodeProgressCode(code) {
+            const trimmed = (code || '').trim();
+            if (!trimmed.startsWith(TRANSFER_PREFIX)) {
+                throw new Error('올바른 코드 형식이 아닙니다.');
+            }
+            const bin = atob(trimmed.slice(TRANSFER_PREFIX.length));
+            const bytes = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) {
+                bytes[i] = bin.charCodeAt(i);
+            }
+            const decoded = new TextDecoder().decode(bytes);
+            if (!decoded) return [];
+            return decoded.split(',').filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d));
+        }
+
+        function openTransferModal() {
+            document.getElementById('transfer-count-label').textContent = `${completedSet.size}일 완독`;
+            document.getElementById('transfer-export-box').value = encodeProgressCode();
+            document.getElementById('transfer-import-box').value = '';
+            document.getElementById('transfer-modal').classList.remove('hidden');
+        }
+
+        function closeTransferModal() {
+            document.getElementById('transfer-modal').classList.add('hidden');
+        }
+
+        function copyTransferCode() {
+            const code = document.getElementById('transfer-export-box').value;
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(code).then(() => {
+                    showToast('내 기록 코드가 복사되었습니다.');
+                }).catch(() => copyTextFallback(code));
+            } else {
+                copyTextFallback(code);
+            }
+        }
+
+        function importTransferCode() {
+            const raw = document.getElementById('transfer-import-box').value;
+            try {
+                const incoming = decodeProgressCode(raw);
+                const beforeCount = completedSet.size;
+                incoming.forEach(d => completedSet.add(d));
+                const added = completedSet.size - beforeCount;
+                saveProgress();
+                renderAll();
+                document.getElementById('transfer-count-label').textContent = `${completedSet.size}일 완독`;
+                document.getElementById('transfer-export-box').value = encodeProgressCode();
+                showToast(added > 0 ? `${added}일치 기록이 합쳐졌습니다!` : '이미 모두 반영된 기록입니다.');
+            } catch (e) {
+                showToast('코드를 확인해 주세요. 복사한 그대로 붙여넣어야 합니다.');
+            }
+        }
+
+        function shareCompleteMessage() {
+            const item = scheduleData.find(d => d.date === currentDateStr);
+            if (!item) return;
+
+            const dateLabel = getKoreanDateLabel(item.date).replace(' (', '(');
+            const message = `✅ ${dateLabel} ${item.day}일차 성경읽기 완료!\n(${item.title})`;
+
+            if (navigator.share) {
+                navigator.share({ text: message }).catch((err) => {
+                    if (err && err.name !== 'AbortError') {
+                        copyTextFallback(message);
+                    }
+                });
+            } else {
+                copyTextFallback(message);
+            }
+        }
+
+        function showHomeGuide() {
+            showModal(
+                '홈 화면에 추가하기',
+                '스마트폰의 저장 기록(완독 체크)이 지워지지 않도록 홈 화면에 추가해 두고 쓰시는 것을 추천합니다.\n\n• 아이폰(Safari): 하단 공유 버튼 → [홈 화면에 추가]\n• 갤럭시(Chrome): 우측 상단 ⋮ → [홈 화면에 추가]'
+            );
+        }
+
+        function showModal(title, message, buttons = null) {
+            document.getElementById('modal-title').textContent = title;
+            document.getElementById('modal-message').textContent = message;
+            const btnContainer = document.getElementById('modal-buttons');
+            btnContainer.innerHTML = '';
+
+            if (buttons) {
+                buttons.forEach(b => {
+                    const el = document.createElement('button');
+                    el.className = `flex-1 py-2.5 rounded-xl font-semibold text-sm transition ${b.class}`;
+                    el.textContent = b.text;
+                    el.onclick = b.onClick;
+                    btnContainer.appendChild(el);
+                });
+            } else {
+                btnContainer.innerHTML = `<button onclick="closeModal()" class="flex-1 py-2.5 rounded-xl bg-indigo-600 text-white font-semibold text-sm hover:bg-indigo-700 transition">확인</button>`;
+            }
+
+            document.getElementById('custom-modal').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('custom-modal').classList.add('hidden');
+        }
+
+        let toastTimer;
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.classList.remove('opacity-0');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('opacity-0');
+            }, 2200);
+        }
+
+        window.onload = function() {
+            initAudio();
+            loadProgress();
+            loadSchedule();
+        };
+    </script>
+</body>
+</html>
